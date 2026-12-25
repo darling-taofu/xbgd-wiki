@@ -158,7 +158,7 @@ function card(o){
 function homeView(){
   var h='<div class="hero"><img class="hdeco hd1" src="img/ic/ic_butterfly.svg"><img class="hdeco hd2" src="img/ic/ic_sprout.svg"><img class="hdeco hd3" src="img/ic/ic_flower.svg"><div class="hero-t">星布谷Wiki</div>'
    + '<div class="hero-s">鲜花 · 作物 · 生物 · 岛民 · 服装 · 家具 · 食谱 · 材料</div>'
-   + '<span class="hero-badge">数据 v'+esc(DATA.ver)+' · '+esc(DATA.date)+'</span></div>';
+   + '</div>';
   h+='<div class="stats">'
    + '<div class="stat" data-act="go" data-to="flower"><b>'+DATA.flowers.length+'</b><span>鲜花</span></div>'
    + '<div class="stat" data-act="go" data-to="crop"><b>'+DATA.crops.length+'</b><span>作物</span></div>'
@@ -822,7 +822,7 @@ function toolView(){
 function setView(){
   var auto=getAuto();
   var h='<div class="setbox"><h3><img class="hic" src="img/ic/ic_flower.svg">当前数据</h3>'
-   + '<p>版本 '+esc(DATA.ver)+' · '+esc(DATA.date)+'</p>'
+   + '<p>版本 '+esc(DATA.ver)+'</p>'
    + '<p>'+DATA.flowers.length+' 种花 · '+DATA.crops.length+' 种作物 · '+DATA.recipes.length+' 条配方</p></div>';
   h+='<div class="setbox"><h3><img class="hic" src="img/ic/ic_cloud.svg">自动更新</h3>'
    + '<label class="switchrow"><span>打开 App 时自动检查</span><input type="checkbox" id="autochk"'+(auto?' checked':'')+'></label>'
@@ -846,7 +846,6 @@ function render(){
   else if(S.tab==='fav') v.innerHTML=favView();
   else if(S.tab==='tool') v.innerHTML=toolView();
   else v.innerHTML=setView();
-  var ve=$('ver'); if(ve) ve.textContent='v'+DATA.ver;
   var bs=document.querySelectorAll('#tabs button');
   for(var i=0;i<bs.length;i++) bs[i].classList.toggle('on', bs[i].dataset.tab===S.tab);
 }
