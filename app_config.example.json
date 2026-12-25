@@ -1,0 +1,10 @@
+{
+  "data_urls": [
+    "https://你的地址/update-vX.Y.Z.zip",
+    "https://备用地址/update-vX.Y.Z.zip"
+  ],
+  "app_update_urls": [
+    "https://你的地址/app_update.json",
+    "https://备用地址/app_update.json"
+  ]
+}

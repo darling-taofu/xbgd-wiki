@@ -1,0 +1,942 @@
+var DATA=null;
+var S={tab:'home', type:'flower', group:null, item:null, q:'', mixQ:'', region:'', qual:'', seedcat:'', gx:'', sex:'', subcat:'', place:'', season:'', time:'', weather:'', color:'', style:'', set:''};
+var RAR={1:['普通','q1'],3:['优质','q3'],4:['珍稀','q4'],5:['特等','q5'],6:['典藏','q6']};
+var OWN=[], FAV=[], BYK={};
+var OWNK='xbgd_own', FAVK='xbgd_fav';
+function lsLoad(k){ try{ var v=localStorage.getItem(k); if(v) return JSON.parse(v); }catch(e){} return []; }
+function lsSave(k,a){ try{ localStorage.setItem(k,JSON.stringify(a)); }catch(e){} }
+function initMaps(){
+  OWN=lsLoad(OWNK); FAV=lsLoad(FAVK); BYK={};
+  var packs={flowers:'flower',crops:'crop',seeds:'seed',creatures:'creature',friends:'friend',cloths:'cloth',furniture:'furniture',dishes:'dish',materials:'material',envplants:'envplant'};
+  Object.keys(packs).forEach(function(k){
+    (DATA[k]||[]).forEach(function(o){ o._k=packs[k]+':'+o.n; BYK[o._k]=o; });
+  });
+}
+function hasOwn(o){ return !!(o&&o._k) && OWN.indexOf(o._k)>=0; }
+function hasFav(o){ return !!(o&&o._k) && FAV.indexOf(o._k)>=0; }
+function toggleOwn(o){ if(!o||!o._k) return; var i=OWN.indexOf(o._k); if(i>=0) OWN.splice(i,1); else OWN.push(o._k); lsSave(OWNK,OWN); }
+function toggleFav(o){ if(!o||!o._k) return; var i=FAV.indexOf(o._k); if(i>=0) FAV.splice(i,1); else FAV.push(o._k); lsSave(FAVK,FAV); }
+var STACK=[];
+var MAXSTACK=5;
+var BASE=null;
+var REGIONS=['禾夏','塔法','禾夏星屿','塔法星屿','沐雪星屿'];
+var REGION_ICON={'禾夏':'img/ic/ic_hexia.svg','塔法':'img/ic/ic_tafa.svg','禾夏星屿':'img/ic/ic_hexia_isle.svg','塔法星屿':'img/ic/ic_tafa_isle.svg','沐雪星屿':'img/ic/ic_snow_isle.svg'};
+var GEMOJI={'冰凌花':'❄️','向日葵':'🌻','大花马齿苋':'🌈','小丽花':'🏵️','帝王花':'👑','月季':'🌹','朱顶红':'🌺','百合':'🌸','百子莲':'🪷','紫罗兰':'💜','美人蕉':'🔥','雏菊':'🌼','风铃草':'🎐','矮牵牛':'🎺'};
+var GACCENT={'冰凌花':'#7fc8e8','向日葵':'#e8b53d','大花马齿苋':'#d96d9a','小丽花':'#e8894a','帝王花':'#c15a7a','月季':'#d14d6b','朱顶红':'#d9553f','百合':'#e7a2b5','百子莲':'#7d8fd0','紫罗兰':'#8e6bc4','美人蕉':'#e07a3a','雏菊':'#e2c357','风铃草':'#6fa8d6','矮牵牛':'#b06fc4'};
+function regionsOf(o){
+  var s=o||''; var r=[];
+  if(s.indexOf('全地区')>=0){ r.push('禾夏'); r.push('塔法'); }
+  if(s.indexOf('H83')>=0) r.push('禾夏星屿');
+  if(s.indexOf('H84')>=0) r.push('沐雪星屿');
+  if(s.indexOf('T31')>=0) r.push('塔法星屿');
+  if(s.indexOf('星屿')<0){
+    if(s.indexOf('禾夏')>=0) r.push('禾夏');
+    if(s.indexOf('塔法')>=0) r.push('塔法');
+  }
+  return r.filter(function(x,i){return r.indexOf(x)===i});
+}
+function qualityFlag(o){
+  if(o.ft==='焕彩果王') return '<span class="qflag rw">焕彩</span>';
+  var r=RAR[o.r]; if(!r) return '';
+  return '<span class="qflag '+r[1]+'">'+r[0]+'</span>';
+}
+function qualityBadgeSpan(o){
+  if(o.ft==='焕彩果王') return '<span class="qbadge rw">焕彩</span>';
+  var r=RAR[o.r]; if(!r) return '';
+  return '<span class="qbadge '+r[1]+'">'+r[0]+'</span>';
+}
+
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function byName(n){
+  for(var i=0;i<DATA.flowers.length;i++) if(DATA.flowers[i].n===n) return DATA.flowers[i];
+  for(var i=0;i<DATA.crops.length;i++) if(DATA.crops[i].n===n) return DATA.crops[i];
+  for(var i=0;i<DATA.seeds.length;i++) if(DATA.seeds[i].n===n) return DATA.seeds[i];
+  for(var i=0;i<DATA.creatures.length;i++) if(DATA.creatures[i].n===n) return DATA.creatures[i];
+  for(var i=0;i<DATA.friends.length;i++) if(DATA.friends[i].n===n) return DATA.friends[i];
+  for(var i=0;i<DATA.cloths.length;i++) if(DATA.cloths[i].n===n) return DATA.cloths[i];
+  for(var i=0;i<DATA.furniture.length;i++) if(DATA.furniture[i].n===n) return DATA.furniture[i];
+  for(var i=0;i<DATA.dishes.length;i++) if(DATA.dishes[i].n===n) return DATA.dishes[i];
+  for(var i=0;i<DATA.materials.length;i++) if(DATA.materials[i].n===n) return DATA.materials[i];
+  for(var i=0;i<DATA.envplants.length;i++) if(DATA.envplants[i].n===n) return DATA.envplants[i];
+  return null;
+}
+function kindOf(o){
+  for(var i=0;i<DATA.flowers.length;i++) if(DATA.flowers[i]===o) return 'flower';
+  for(var i=0;i<DATA.crops.length;i++) if(DATA.crops[i]===o) return 'crop';
+  for(var i=0;i<DATA.creatures.length;i++) if(DATA.creatures[i]===o) return 'creature';
+  for(var i=0;i<DATA.friends.length;i++) if(DATA.friends[i]===o) return 'friend';
+  for(var i=0;i<DATA.cloths.length;i++) if(DATA.cloths[i]===o) return 'cloth';
+  for(var i=0;i<DATA.furniture.length;i++) if(DATA.furniture[i]===o) return 'furniture';
+  for(var i=0;i<DATA.dishes.length;i++) if(DATA.dishes[i]===o) return 'dish';
+  for(var i=0;i<DATA.materials.length;i++) if(DATA.materials[i]===o) return 'material';
+  for(var i=0;i<DATA.envplants.length;i++) if(DATA.envplants[i]===o) return 'envplant';
+  return 'seed';
+}
+function itemsOfType(t){
+  if(t==='flower') return DATA.flowers;
+  if(t==='crop') return DATA.crops;
+  if(t==='seed') return DATA.seeds;
+  if(t==='friend') return DATA.friends;
+  if(t==='cloth') return DATA.cloths;
+  if(t==='furniture') return DATA.furniture;
+  if(t==='dish') return DATA.dishes;
+  if(t==='material') return DATA.materials;
+  if(t==='envplant') return DATA.envplants;
+  if(t==='fish') return DATA.creatures.filter(function(x){return x.cat==='水生生物'});
+  if(t==='coast') return DATA.creatures.filter(function(x){return x.cat==='海岸生物'});
+  if(t==='land') return DATA.creatures.filter(function(x){return x.cat==='陆生生物'});
+  return [];
+}
+function imgOf(n){var o=byName(n);return o&&o.img?'img/'+o.img:''}
+function imgTag(n,cls){
+  var src=imgOf(n);
+  if(!src) return '<span class="noimg '+(cls||'')+'">?</span>';
+  return '<img src="'+src+'"'+(cls?' class="'+cls+'"':'')+' loading="lazy">';
+}
+function toast(m){
+  var t=$('toast'); t.textContent=m; t.classList.add('on');
+  clearTimeout(window.__tt); window.__tt=setTimeout(function(){t.classList.remove('on')},2300);
+}
+
+function snapshot(){return {tab:S.tab,type:S.type,group:S.group,item:S.item,q:S.q,region:S.region,qual:S.qual,seedcat:S.seedcat,gx:S.gx,sex:S.sex,subcat:S.subcat,place:S.place,season:S.season,time:S.time,weather:S.weather,color:S.color,style:S.style,set:S.set,ti:S.ti,tf:S.tf,tm1:S.tm1,tm2:S.tm2}}
+function apply(p){ S.tab=p.tab; S.type=p.type; S.group=p.group; S.item=p.item; S.q=p.q;
+  S.region=p.region||''; S.qual=p.qual||''; S.seedcat=p.seedcat||''; S.gx=p.gx||''; S.sex=p.sex||''; S.subcat=p.subcat||'';
+  S.place=p.place||''; S.season=p.season||''; S.time=p.time||''; S.weather=p.weather||''; S.color=p.color||''; S.style=p.style||''; S.set=p.set||'';
+  S.ti=p.ti||''; S.tf=p.tf||''; S.tm1=p.tm1||''; S.tm2=p.tm2||''; }
+function sameState(a,b){ return JSON.stringify(a)===JSON.stringify(b); }
+function push(){
+  if(STACK.length===0 && !BASE) BASE=snapshot();
+  STACK.push(snapshot());
+  if(STACK.length>MAXSTACK) STACK.shift();
+}
+function goBack(){
+  if(S.q){ S.q=''; var q=$('q'); if(q){q.value=''} render(); return; }
+  if(S.tab==='dex' && S.subcat){ S.subcat=''; render(); return; }
+  if((S.tab==='dex'||S.tab==='mix') && S.region){ S.region=''; render(); return; }
+  if((S.tab==='dex'||S.tab==='mix') && S.qual){ S.qual=''; render(); return; }
+  if(S.tab==='dex' && S.seedcat){ S.seedcat=''; render(); return; }
+  if(S.tab==='dex' && S.gx){ S.gx=''; render(); return; }
+  if(S.tab==='dex' && S.sex){ S.sex=''; render(); return; }
+  if(S.tab==='dex' && S.place){ S.place=''; render(); return; }
+  if(S.tab==='dex' && S.season){ S.season=''; render(); return; }
+  if(S.tab==='dex' && S.time){ S.time=''; render(); return; }
+  if(S.tab==='dex' && S.weather){ S.weather=''; render(); return; }
+  if(S.tab==='dex' && S.color){ S.color=''; render(); return; }
+  if(S.tab==='dex' && S.style){ S.style=''; render(); return; }
+  if(S.tab==='dex' && S.set){ S.set=''; render(); return; }
+  if(STACK.length){
+    var p=STACK.pop();
+    apply(p); render();
+    if(STACK.length===0 && BASE && sameState(p,BASE)){ BASE=null; }
+    return;
+  }
+  if(BASE){ var b=BASE; BASE=null; apply(b); render(); return; }
+  if(window.Android && window.Android.finish) window.Android.finish();
+}
+window.__appBack=goBack;
+
+function card(o){
+  var sub=o.c||o.ft||o.sub||(o.job?o.job:'')||o.t||'';
+  if(!sub && o.p===undefined && o.ft===undefined && /种子$/.test(o.n)) sub='种子';
+  var own=hasOwn(o), fav=hasFav(o);
+  return '<div class="card'+(own?' owned':'')+'" data-act="item" data-n="'+esc(o.n)+'">'+qualityFlag(o)+imgTag(o.n,'cimg')
+    + (fav?'<span class="favmark">★</span>':'')
+    + (own?'<span class="ownedmark">✓</span>':'')
+    + '<div class="nm">'+esc(o.n)+'</div>'
+    + '<div class="sub">'+esc(sub)+'</div></div>';
+}
+
+function homeView(){
+  var h='<div class="hero"><img class="hdeco hd1" src="img/ic/ic_butterfly.svg"><img class="hdeco hd2" src="img/ic/ic_sprout.svg"><img class="hdeco hd3" src="img/ic/ic_flower.svg"><div class="hero-t">星布谷Wiki</div>'
+   + '<div class="hero-s">鲜花 · 作物 · 生物 · 岛民 · 服装 · 家具 · 食谱 · 材料</div>'
+   + '<span class="hero-badge">数据 v'+esc(DATA.ver)+' · '+esc(DATA.date)+'</span></div>';
+  h+='<div class="stats">'
+   + '<div class="stat" data-act="go" data-to="flower"><b>'+DATA.flowers.length+'</b><span>鲜花</span></div>'
+   + '<div class="stat" data-act="go" data-to="crop"><b>'+DATA.crops.length+'</b><span>作物</span></div>'
+   + '<div class="stat" data-act="go" data-to="fish"><b>'+DATA.creatures.length+'</b><span>生物</span></div>'
+   + '<div class="stat" data-act="go" data-to="friend"><b>'+DATA.friends.length+'</b><span>岛民</span></div>'
+   + '<div class="stat" data-act="go" data-to="seed"><b>'+DATA.seeds.length+'</b><span>种子</span></div>'
+   + '<div class="stat" data-act="go" data-to="cloth"><b>'+DATA.cloths.length+'</b><span>服装</span></div>'
+   + '<div class="stat" data-act="go" data-to="furniture"><b>'+DATA.furniture.length+'</b><span>家具</span></div>'
+   + '<div class="stat" data-act="go" data-to="dish"><b>'+DATA.dishes.length+'</b><span>食谱</span></div>'
+   + '<div class="stat" data-act="go" data-to="material"><b>'+DATA.materials.length+'</b><span>材料</span></div>'
+   + '<div class="stat" data-act="tab" data-tab="mix"><b>'+DATA.recipes.length+'</b><span>配方</span></div></div>';
+  h+='<div class="quick">'
+   + '<div class="qbtn" data-act="go" data-to="flower"><span class="qb-ic">❀</span><span>花图鉴<small>14 种花，全颜色</small></span></div>'
+   + '<div class="qbtn" data-act="go" data-to="crop"><span class="qb-ic">✿</span><span>作物图鉴<small>17 种，含果王</small></span></div>'
+   + '<div class="qbtn" data-act="tab" data-tab="mix"><span class="qb-ic">⇄</span><span>杂交速查<small>谁和谁配出什么</small></span></div>'
+   + '<div class="qbtn" data-act="tab" data-tab="plant"><span class="qb-ic">☘</span><span>种植方法<small>摆法、浇水、防退化</small></span></div>'
+   + '</div>';
+  h+='<div class="sec-t">小提示</div><div class="muted">搜索框能搜花、作物、种子和颜色；点任意一项看详情，配方里的亲本也能点。</div>';
+  var allarr=[].concat(DATA.flowers,DATA.crops,DATA.seeds,DATA.creatures,DATA.friends,DATA.cloths,DATA.furniture,DATA.dishes,DATA.materials,DATA.envplants);
+  var owncnt=0; allarr.forEach(function(x){ if(hasOwn(x)) owncnt++; });
+  h+='<div class="sec-t">我的收集</div><div class="ownsum">已收集 <b>'+owncnt+'</b> / '+allarr.length+' 项</div>';
+  var favarr=[]; FAV.forEach(function(k){ if(BYK[k]) favarr.push(BYK[k]); });
+  if(favarr.length){
+    h+='<div class="sec-t">我的收藏 <small>'+favarr.length+'</small></div><div class="grid">'+favarr.map(card).join('')+'</div>';
+  }
+  return h;
+}
+
+var SEEDCATS=['花种子','作物种子','树种子','灌木种子'];
+function seedCat(s){
+  var p=byName(s.n.replace(/种子$/,''));
+  if(p){
+    for(var i=0;i<DATA.flowers.length;i++) if(DATA.flowers[i]===p) return '花种子';
+    return '作物种子';
+  }
+  if(/丛种子$/.test(s.n)) return '灌木种子';
+  if(/树种子$/.test(s.n) || s.n==='竹子种子') return '树种子';
+  return '其他种子';
+}
+function seedRegions(s){
+  var p=byName(s.n.replace(/种子$/,''));
+  if(p){
+    var rr=regionsOf(p.o).map(function(x){
+      return x.indexOf('星屿')>=0 ? (x.indexOf('禾夏')>=0 ? '禾夏' : '塔法') : x;
+    });
+    return rr.filter(function(x,i){return rr.indexOf(x)===i});
+  }
+  var r=[];
+  if(s.n.indexOf('禾夏')>=0) r.push('禾夏');
+  if(s.n.indexOf('塔法')>=0) r.push('塔法');
+  if(s.ob.indexOf('禾夏星海')>=0) r.push('禾夏');
+  if(s.ob.indexOf('塔法星海')>=0) r.push('塔法');
+  if(s.ob.indexOf('沐雪')>=0) r.push('禾夏');
+  if(!r.length) r=['禾夏','塔法'];
+  return r.filter(function(x,i){return r.indexOf(x)===i});
+}
+function fbox(key,title,opts,cur){
+  var curLabel='全部';
+  opts.forEach(function(o){ if(o.v===cur) curLabel=o.t; });
+  var h='<details class="fbox"><summary><span class="ft">'+title+'</span><span class="fsel">'+esc(curLabel)+'</span></summary><div class="fopts">';
+  opts.forEach(function(o){
+    h+='<button class="fopt'+(o.v===cur?' on':'')+'" data-act="fset" data-key="'+key+'" data-val="'+esc(o.v)+'">'+(o.icon?'<img src="'+o.icon+'" class="fic">':'')+esc(o.t)+'</button>';
+  });
+  return h+'</div></details>';
+}
+function regionOpts(list){
+  var a=[{v:'',t:'全部',icon:'img/ic/ic_all.svg'}];
+  (list||REGIONS).forEach(function(r){ a.push({v:r,t:r,icon:REGION_ICON[r]||''}); });
+  return a;
+}
+
+function dexView(){
+  if(S.item) return detailView(S.item);
+  if(S.q) return searchView();
+  var h='<div class="chips">'
+   + '<button class="chip'+(S.type==='flower'?' on':'')+'" data-act="type" data-type="flower">鲜花</button>'
+   + '<button class="chip'+(S.type==='crop'?' on':'')+'" data-act="type" data-type="crop">作物</button>'
+   + '<button class="chip'+(S.type==='seed'?' on':'')+'" data-act="type" data-type="seed">种子</button>'
+   + '<button class="chip'+(S.type==='fish'?' on':'')+'" data-act="type" data-type="fish">鱼</button>'
+   + '<button class="chip'+(S.type==='coast'?' on':'')+'" data-act="type" data-type="coast">海岸</button>'
+   + '<button class="chip'+(S.type==='land'?' on':'')+'" data-act="type" data-type="land">虫</button>'
+   + '<button class="chip'+(S.type==='friend'?' on':'')+'" data-act="type" data-type="friend">岛民</button>'
+   + '<button class="chip'+(S.type==='cloth'?' on':'')+'" data-act="type" data-type="cloth">服装</button>'
+   + '<button class="chip'+(S.type==='furniture'?' on':'')+'" data-act="type" data-type="furniture">家具</button>'
+   + '<button class="chip'+(S.type==='dish'?' on':'')+'" data-act="type" data-type="dish">食谱</button>'
+   + '<button class="chip'+(S.type==='material'?' on':'')+'" data-act="type" data-type="material">材料</button>'
+   + '<button class="chip'+(S.type==='envplant'?' on':'')+'" data-act="type" data-type="envplant">环境植物</button>'
+   + '</div>';
+
+  var titems=itemsOfType(S.type);
+  var town=0; titems.forEach(function(x){ if(hasOwn(x)) town++; });
+  var tpct=titems.length?Math.round(town*100/titems.length):0;
+  h+='<div class="prog"><div class="progbar"><i style="width:'+tpct+'%"></i></div><span>已收集 '+town+' / '+titems.length+'</span></div>';
+
+  if(S.type==='seed'){
+    h+='<div class="filters">'+fbox('region','地区',regionOpts(['禾夏','塔法']),S.region)
+      + fbox('seedcat','种类',[{v:'',t:'全部'}].concat(SEEDCATS.map(function(c){return {v:c,t:c}})),S.seedcat)+'</div>';
+    var slist=DATA.seeds.filter(function(x){
+      if(S.region && seedRegions(x).indexOf(S.region)<0) return false;
+      if(S.seedcat && seedCat(x)!==S.seedcat) return false;
+      return true;
+    });
+    if(S.region || S.seedcat){
+      h+='<div class="sec-t">筛选结果 <small>'+slist.length+' 种</small></div>';
+      h+= slist.length? '<div class="grid">'+slist.map(card).join('')+'</div>' : '<p class="muted">暂无</p>';
+      return h;
+    }
+    SEEDCATS.forEach(function(cat){
+      var arr2=DATA.seeds.filter(function(x){return seedCat(x)===cat});
+      h+='<div class="sec-t">'+cat+' <small>'+arr2.length+' 种</small></div>';
+      h+= arr2.length? '<div class="grid">'+arr2.map(card).join('')+'</div>' : '<p class="muted">暂无</p>';
+    });
+    return h;
+  }
+
+  if(S.type==='friend'){
+    var gxOpts=[{v:'',t:'全部'},{v:'禾夏',t:'禾夏'},{v:'塔法',t:'塔法'},{v:'诺森',t:'诺森'}];
+    var sexOpts=[{v:'',t:'全部'},{v:'男',t:'男'},{v:'女',t:'女'}];
+    h+='<div class="filters">'+fbox('gx','星系',gxOpts,S.gx)+fbox('sex','性别',sexOpts,S.sex)+'</div>';
+    var fl=DATA.friends.filter(function(x){
+      if(S.gx && x.gx!==S.gx) return false;
+      if(S.sex && x.sex!==S.sex) return false;
+      return true;
+    });
+    h+='<div class="sec-t">岛民 <small>'+fl.length+' 位</small></div>';
+    h+= fl.length? '<div class="grid">'+fl.map(card).join('')+'</div>' : '<p class="muted">暂无</p>';
+    return h;
+  }
+
+  if(S.type==='fish' || S.type==='coast' || S.type==='land'){
+    var bcat = S.type==='fish' ? '水生生物' : (S.type==='coast' ? '海岸生物' : '陆生生物');
+    var bq=[{v:'',t:'全部'},{v:'1',t:'普通'},{v:'3',t:'优质'},{v:'4',t:'珍稀'},{v:'5',t:'特等'}];
+    var allsubs=[];
+    DATA.creatures.forEach(function(x){ if(x.cat===bcat && x.sub && allsubs.indexOf(x.sub)<0) allsubs.push(x.sub); });
+    var subOpts=[{v:'',t:'全部'}];
+    allsubs.forEach(function(x){ subOpts.push({v:x,t:x}); });
+    var pls=[],szs=[],tms=[],ws=[];
+    DATA.creatures.forEach(function(x){
+      if(x.cat!==bcat) return;
+      if(x.pl && pls.indexOf(x.pl)<0) pls.push(x.pl);
+      String(x.sz||'').split('、').forEach(function(v){ if(v && szs.indexOf(v)<0) szs.push(v); });
+      if(x.tm && tms.indexOf(x.tm)<0) tms.push(x.tm);
+      if(x.w && ws.indexOf(x.w)<0) ws.push(x.w);
+    });
+    function tuns(arr){
+      var o=[{v:'',t:'全部'}];
+      arr.forEach(function(v){ o.push({v:v,t:v}); });
+      return o;
+    }
+    h+='<div class="filters filters3">'+fbox('region','地区',regionOpts(REGIONS),S.region)+fbox('qual','品质',bq,S.qual)+fbox('subcat','种类',subOpts,S.subcat)+'</div>'
+     + '<div class="filters filters4">'+fbox('place','出没地',tuns(pls),S.place)+fbox('season','季节',tuns(szs),S.season)+fbox('time','时间',tuns(tms),S.time)+fbox('weather','天气',tuns(ws),S.weather)+'</div>';
+    var cl=DATA.creatures.filter(function(x){
+      if(x.cat!==bcat) return false;
+      if(S.region && regionsOf(x.o).indexOf(S.region)<0) return false;
+      if(S.qual && String(x.r)!==S.qual) return false;
+      if(S.subcat && x.sub!==S.subcat) return false;
+      if(S.place && String(x.pl||'').indexOf(S.place)<0) return false;
+      if(S.season && !(String(x.sz||'').indexOf(S.season)>=0 || x.sz==='全年')) return false;
+      if(S.time && !(x.tm===S.time || x.tm==='全天')) return false;
+      if(S.weather && !(x.w===S.weather || x.w==='任意天气')) return false;
+      return true;
+    });
+    if(S.region || S.qual || S.subcat || S.place || S.season || S.time || S.weather){
+      h+='<div class="sec-t">筛选结果 <small>'+cl.length+' 种</small></div>';
+      h+= cl.length? '<div class="grid">'+cl.map(card).join('')+'</div>' : '<p class="muted">暂无</p>';
+      return h;
+    }
+    var subs=[];
+    cl.forEach(function(x){ if(subs.indexOf(x.sub)<0) subs.push(x.sub); });
+    subs.forEach(function(sb){
+      var l=cl.filter(function(x){return x.sub===sb});
+      h+='<div class="sec-t">'+esc(sb)+' <small>'+l.length+' 种</small></div>';
+      h+= '<div class="grid">'+l.map(card).join('')+'</div>';
+    });
+    return h;
+  }
+
+  if(S.type==='envplant'){
+    var eopts=[{v:'',t:'全部'},{v:'树木',t:'树木'},{v:'灌木丛',t:'灌木丛'}];
+    h+='<div class="filters">'+fbox('region','地区',regionOpts(REGIONS),S.region)+fbox('subcat','种类',eopts,S.subcat)+'</div>';
+    var el=DATA.envplants.filter(function(x){
+      if(S.region && regionsOf(x.o).indexOf(S.region)<0) return false;
+      if(S.subcat && x.t!==S.subcat) return false;
+      return true;
+    });
+    if(S.region || S.subcat){
+      h+='<div class="sec-t">筛选结果 <small>'+el.length+' 种</small></div>';
+      h+= el.length? '<div class="grid">'+el.map(card).join('')+'</div>' : '<p class="muted">暂无</p>';
+      return h;
+    }
+    ['树木','灌木丛'].forEach(function(v){
+      var l=DATA.envplants.filter(function(x){return x.t===v});
+      h+='<div class="sec-t">'+v+' <small>'+l.length+' 种</small></div>';
+      h+= l.length? '<div class="grid">'+l.map(card).join('')+'</div>' : '<p class="muted">暂无</p>';
+    });
+    return h;
+  }
+
+  if(S.type==='cloth' || S.type==='furniture' || S.type==='dish' || S.type==='material'){
+    var EXKEY={cloth:['cloths','cat'],furniture:['furniture','cat'],dish:['dishes','t'],material:['materials','cat']};
+    var ex=EXKEY[S.type], ea=DATA[ex[0]], ef=ex[1];
+    var evals=[];
+    ea.forEach(function(x){ if(x[ef] && evals.indexOf(x[ef])<0) evals.push(x[ef]); });
+    evals.sort(function(a,b){
+      return ea.filter(function(x){return x[ef]===b}).length - ea.filter(function(x){return x[ef]===a}).length;
+    });
+    var eopts=[{v:'',t:'全部'}];
+    evals.forEach(function(v){ eopts.push({v:v,t:v}); });
+    var eq=[{v:'',t:'全部'},{v:'1',t:'普通'},{v:'3',t:'优质'},{v:'4',t:'珍稀'},{v:'5',t:'特等'},{v:'6',t:'典藏'}];
+    var moreHtml='';
+    if(S.type==='cloth' || S.type==='furniture'){
+      var colset={},styset={},setset={},colv=[],styv=[],setv=[];
+      ea.forEach(function(x){
+        String(x.col||'').split('、').forEach(function(v){ if(v&&!colset[v]){colset[v]=1;colv.push(v)} });
+        String(x.sty||'').split('、').forEach(function(v){ if(v&&!styset[v]){styset[v]=1;styv.push(v)} });
+        if(x.gs && !setset[x.gs]){ setset[x.gs]=1; setv.push(x.gs); }
+      });
+      function mo(arr){ var o=[{v:'',t:'全部'}]; arr.forEach(function(v){o.push({v:v,t:v})}); return o; }
+      moreHtml='<div class="filters filters4">'+fbox('color','颜色',mo(colv),S.color)+fbox('style','风格',mo(styv),S.style)+fbox('set','套装',mo(setv),S.set)+'</div>';
+    }
+    h+='<div class="filters">'+fbox('subcat','种类',eopts,S.subcat)+fbox('qual','品质',eq,S.qual)+'</div>'+moreHtml;
+    var el=ea.filter(function(x){
+      if(S.subcat && x[ef]!==S.subcat) return false;
+      if(S.qual && String(x.r)!==S.qual) return false;
+      if(S.color && String(x.col||'').indexOf(S.color)<0) return false;
+      if(S.style && String(x.sty||'').indexOf(S.style)<0) return false;
+      if(S.set && x.gs!==S.set) return false;
+      return true;
+    });
+    if(S.subcat || S.qual || S.color || S.style || S.set){
+      h+='<div class="sec-t">筛选结果 <small>'+el.length+' 种</small></div>';
+      h+= el.length? '<div class="grid">'+el.map(card).join('')+'</div>' : '<p class="muted">暂无</p>';
+      return h;
+    }
+    evals.forEach(function(v){
+      var l=ea.filter(function(x){return x[ef]===v});
+      h+='<div class="sec-t">'+esc(v)+' <small>'+l.length+' 种</small></div>';
+      h+= '<div class="grid">'+l.map(card).join('')+'</div>';
+    });
+    return h;
+  }
+
+  var arr = S.type==='flower' ? DATA.flowers : DATA.crops;
+  var qopts=[{v:'',t:'全部'},{v:'1',t:'普通'},{v:'3',t:'优质'},{v:'4',t:'珍稀'},{v:'5',t:'特等'}];
+  h+='<div class="filters">'+fbox('region','地区',regionOpts(S.type==='flower'?REGIONS:['禾夏','塔法']),S.region)+fbox('qual','品质',qopts,S.qual)+'</div>';
+  var list=arr.filter(function(x){
+    if(S.region && regionsOf(x.o).indexOf(S.region)<0) return false;
+    if(S.qual && String(x.r)!==S.qual) return false;
+    return true;
+  });
+  if(S.region || S.qual){
+    h+='<div class="sec-t">筛选结果 <small>'+list.length+' 种</small></div>';
+    h+= list.length? '<div class="grid">'+list.map(card).join('')+'</div>' : '<p class="muted">暂无</p>';
+    return h;
+  }
+  var showRegs = S.type==='flower' ? REGIONS : ['禾夏','塔法'];
+  showRegs.forEach(function(reg){
+    var l=arr.filter(function(x){return regionsOf(x.o).indexOf(reg)>=0});
+    h+='<div class="sec-t"><img class="gem" src="'+(REGION_ICON[reg]||'')+'">'+reg+' <small>'+l.length+' 种</small></div>';
+    h+= l.length? '<div class="grid">'+l.map(card).join('')+'</div>' : '<p class="muted" style="margin:0 0 6px">暂无</p>';
+  });
+  return h;
+}
+
+function filterGroup(type,g){
+  if(type==='flower') return DATA.flowers.filter(function(x){return x.g===g});
+  if(type==='crop') return DATA.crops.filter(function(x){return x.g===g});
+  return [];
+}
+
+function searchView(){
+  var q=S.q;
+  var all=DATA.flowers.concat(DATA.crops, DATA.seeds, DATA.creatures, DATA.friends, DATA.cloths, DATA.furniture, DATA.dishes, DATA.materials, DATA.envplants);
+  var hits=all.filter(function(x){
+    return (x.n+' '+(x.c||'')+' '+(x.g||'')+' '+(x.ft||'')+' '+(x.sub||'')+' '+(x.job||'')+' '+(x.gx||'')).indexOf(q)>=0;
+  });
+  var h='<div class="sec-t">搜索「'+esc(q)+'」 <small>'+hits.length+' 条</small></div>';
+  h+= hits.length? '<div class="grid">'+hits.map(card).join('')+'</div>' : '<p class="muted">没找到，换个词试试。</p>';
+  return h;
+}
+
+function nameChip(n){
+  return '<span class="fn" data-act="item" data-n="'+esc(n)+'">'+imgTag(n)+'<span>'+esc(n)+'</span></span>';
+}
+
+function kv(label,val){
+  if(!val) return '';
+  return '<div class="kv"><label>'+label+'</label><span>'+val+'</span></div>';
+}
+
+function detailView(name){
+  var o=byName(name); if(!o) return '<div class="back"><button data-act="back">‹ 返回</button></div><p>没找到</p>';
+  var kind=kindOf(o);
+  var r=RAR[o.r]||['',''];
+  var h='<div class="back"><button data-act="back">‹ 返回</button>'
+   + '<button class="ownbtn'+(hasOwn(o)?' on':'')+'" data-act="own" data-k="'+esc(o._k||'')+'">'+(hasOwn(o)?'✓ 已收集 · 点此取消':'标记为已收集')+'</button>'
+   + '<button class="favbtn'+(hasFav(o)?' on':'')+'" data-act="fav" data-k="'+esc(o._k||'')+'">'+(hasFav(o)?'★ 已收藏 · 点此取消':'加入我的收藏')+'</button>'
+   + '</div><div class="detail">'
+   + '<img class="ddeco dd1" src="img/ic/ic_flower.svg"><img class="ddeco dd2" src="img/ic/ic_leaf.svg">';
+  h+='<div class="dtop">'+imgTag(o.n,'dimg')+'<div><div class="dname">'+esc(o.n)+'</div><div class="dtags">'
+   + qualityBadgeSpan(o)
+   + (o.g?'<span class="tag">'+esc(o.g)+'</span>':'')
+   + (o.c?'<span class="tag">'+esc(o.c)+'</span>':'')
+   + (o.ft?'<span class="tag">'+esc(o.ft)+'</span>':'')
+   + (o.cat?'<span class="tag">'+esc(o.cat)+'</span>':'')
+   + (o.sub?'<span class="tag">'+esc(o.sub)+'</span>':'')
+   + (o.job?'<span class="tag">'+esc(o.job)+'</span>':'')
+   + (o.gx?'<span class="tag">'+esc(o.gx)+'</span>':'')
+   + (o.sex?'<span class="tag">'+esc(o.sex)+'</span>':'')
+   + (o.lim?'<span class="tag">活动限定</span>':'')
+   + '</div></div></div>';
+  if(o.d) h+='<div class="ddesc">'+esc(o.d)+'</div>';
+  if(kind==='flower'){
+    h+=kv('售价', o.s?o.s+' 碎钱':'');
+    h+=kv('成熟', o.m);
+    h+=kv('原产', o.o);
+    h+=kv('获得', o.ob);
+    if(o.p&&o.p.length){
+      h+='<div class="frow">配方：'+o.p.map(nameChip).join('<span class="ar">+</span>')+'<span class="ar">→</span>'+nameChip(o.n)+'</div>';
+    } else {
+      h+='<div class="frow">基础色：野外采集 / 商店买种子</div>';
+    }
+    if(o.k&&o.k.length){
+      h+='<div class="sec-t">能配出</div><div class="grid">'+o.k.map(function(n){return card(byName(n)||{n:n})}).join('')+'</div>';
+    }
+    var sib=DATA.flowers.filter(function(x){return x.g===o.g});
+    if(sib.length>1){
+      h+='<div class="sec-t">同组其他颜色</div><div class="grid">'+sib.map(card).join('')+'</div>';
+    }
+  } else if(kind==='crop'){
+    h+=kv('售价', o.s?o.s+' 碎钱':'');
+    h+=kv('类型', o.t);
+    h+=kv('果实', o.ft);
+    h+=kv('成熟', o.m);
+    h+=kv('原产', o.o);
+    h+=kv('获得', o.ob);
+    h+=kv('体力', o.v);
+    var sib2=DATA.crops.filter(function(x){return x.g===o.g});
+    if(sib2.length>1){
+      h+='<div class="sec-t">同组其他变体</div><div class="grid">'+sib2.map(card).join('')+'</div>';
+    }
+  } else if(kind==='creature'){
+    h+=kv('售价', o.s?o.s+' 碎钱':'');
+    h+=kv('星级价', o.sp);
+    h+=kv('类别', o.cat);
+    h+=kv('类型', o.t);
+    h+=kv('出没地', o.pl);
+    h+=kv('出没时间', o.tm);
+    h+=kv('天气', o.w);
+    h+=kv('季节', o.sz);
+    h+=kv('地区', o.o);
+    h+=kv('体型', o.bs);
+    h+=kv('尺寸', o.dim);
+    h+=kv('获得', o.ob);
+    h+=kv('学名', o.sci);
+    h+=kv('展台', o.tank);
+    if(o.isles) h+=kv('星屿', o.isles);
+    if(o.kp) h+='<div class="sec-t">科普</div><div class="ddesc">'+esc(o.kp)+'</div>';
+    if(o.fc) h+='<div class="ddesc">'+esc(o.fc)+'</div>';
+    var sib3=DATA.creatures.filter(function(x){return x.g===o.g});
+    if(sib3.length>1){
+      h+='<div class="sec-t">同组</div><div class="grid">'+sib3.map(card).join('')+'</div>';
+    }
+  } else if(kind==='friend'){
+    h+=kv('职业', o.job);
+    h+=kv('星系', o.gx);
+    h+=kv('性别', o.sex);
+    h+=kv('生日', o.bd);
+    h+=kv('CV', o.cv);
+    h+=kv('标语', o.tag);
+    if(o.intro) h+='<div class="ddesc">'+esc(o.intro)+'</div>';
+    if(o.line) h+='<div class="ddesc">'+esc(o.line)+'</div>';
+    h+=kv('擅长', o.good);
+    h+=kv('不擅长', o.bad);
+    h+=kv('喜爱', o.like);
+    h+=kv('反感', o.hate);
+    h+=kv('好感', o.fav);
+    h+=kv('邂逅', o.meet);
+    if(o.intim && o.intim.length){
+      h+='<div class="sec-t">亲密度</div>';
+      o.intim.forEach(function(x,i){ if(x) h+='<div class="kv"><label>Lv '+(i+1)+'</label><span>'+esc(x)+'</span></div>'; });
+    }
+  } else if(kind==='cloth'){
+    h+=kv('售价', o.s?o.s+' 碎钱':'');
+    h+=kv('购买价', o.buy?o.buy+' 碎钱':'');
+    h+=kv('回收价', o.rp?o.rp+' 碎钱':'');
+    h+=kv('类别', o.cat);
+    h+=kv('类型', o.t);
+    h+=kv('颜色', o.col);
+    h+=kv('材质', o.mat);
+    h+=kv('风格', o.sty);
+    h+=kv('所属套组', o.gs);
+    h+=kv('获得', o.ob);
+    if(o.m) h+='<div class="ddesc">'+esc(o.m)+'</div>';
+  } else if(kind==='furniture'){
+    h+=kv('售价', o.s?o.s+' 碎钱':'');
+    h+=kv('购买价', o.buy?o.buy+' 碎钱':'');
+    h+=kv('类别', o.cat);
+    h+=kv('类型', o.t);
+    h+=kv('细分', o.sub);
+    h+=kv('颜色', o.col);
+    h+=kv('材质', o.mat);
+    h+=kv('风格', o.sty);
+    h+=kv('尺寸', o.dim);
+    h+=kv('负荷', o.load);
+    h+=kv('所属套组', o.gs);
+    h+=kv('获得', o.ob);
+    h+=kv('制作材料', o.mats);
+    if(o.m) h+='<div class="ddesc">'+esc(o.m)+'</div>';
+  } else if(kind==='dish'){
+    h+=kv('售价', o.s?o.s+' 碎钱':'');
+    h+=kv('类型', o.t);
+    h+=kv('难度', o.diff);
+    h+=kv('厨具', o.tool);
+    h+=kv('食材', o.ing);
+    h+=kv('标签', o.tags);
+    h+=kv('调味', o.flavor);
+    h+=kv('烹饪时间', o.tm);
+    h+=kv('烹饪能力', o.ab);
+    h+=kv('概率升阶', o.up);
+    h+=kv('体力恢复', o.hp);
+    h+=kv('食用效果', o.eff);
+    h+=kv('效果说明', o.effd);
+    h+=kv('菜谱获得', o.get);
+    if(o.first) h+='<div class="ddesc">'+esc(o.first)+'</div>';
+  } else if(kind==='material'){
+    h+=kv('售价', o.s?o.s+' 碎钱':'');
+    h+=kv('类别', o.cat);
+    h+=kv('类型', o.t);
+    h+=kv('原产', o.o);
+    h+=kv('星屿', o.isles);
+    h+=kv('肥料效果', o.fx);
+    h+=kv('获得', o.ob);
+  } else if(kind==='envplant'){
+    h+=kv('分类', o.t);
+    h+=kv('原产星系', o.o);
+    h+=kv('星屿特产', o.isles);
+    h+=kv('成熟周期', o.m);
+    h+=kv('获得', o.ob);
+    h+=kv('售价', o.s?o.s+' 碎钱':'');
+    h+=kv('砍伐掉落', o.kd);
+    h+=kv('摇晃掉落', o.sd);
+    if(o.gr&&o.gr.length) h+=kv('生长阶段', o.gr.join(' → '));
+  } else {
+    h+=kv('售价', o.s?o.s+' 碎钱':'');
+    h+=kv('获得', o.ob);
+    var plant=o.n.replace(/种子$/,'');
+    if(byName(plant)) h+='<div class="frow">种出：'+nameChip(plant)+'</div>';
+  }
+  h+='</div>';
+  return h;
+}
+
+function mixView(){
+  var qopts=[{v:'',t:'全部'},{v:'1',t:'普通'},{v:'3',t:'优质'},{v:'4',t:'珍稀'},{v:'5',t:'特等'}];
+  return '<div class="sec-t">杂交配方 <small>'+DATA.recipes.length+' 条</small></div>'
+   + '<input id="mixq" class="sinput" placeholder="搜花名，比如 百合、奶黄" value="'+esc(S.mixQ)+'">'
+   + '<div class="filters">'+fbox('region','地区',regionOpts(REGIONS),S.region)+fbox('qual','品质',qopts,S.qual)+'</div>'
+   + '<div id="mixlist"></div>';
+}
+function mixListHtml(){
+  var q=S.mixQ;
+  var arr=DATA.recipes.filter(function(r){
+    if(q && (r.a+r.b+r.o+r.g).indexOf(q)<0) return false;
+    var of=byName(r.o);
+    if(of){
+      if(S.region && regionsOf(of.o).indexOf(S.region)<0) return false;
+      if(S.qual && String(of.r)!==S.qual) return false;
+    }
+    return true;
+  });
+  if(!arr.length) return '<p class="muted">没找到配方。</p>';
+  var groups={}, order=[];
+  arr.forEach(function(r){
+    if(!groups[r.g]){ groups[r.g]=[]; order.push(r.g); }
+    groups[r.g].push(r);
+  });
+  var html='';
+  order.forEach(function(g){
+    var ac=GACCENT[g]||'#cfe3d6';
+    var grp=null;
+    for(var gi=0;gi<DATA.groups.length;gi++){ if(DATA.groups[gi].n===g){ grp=DATA.groups[gi]; break; } }
+    var gimg=(grp&&grp.base&&grp.base[0]&&byName(grp.base[0])) ? ('img/'+byName(grp.base[0]).img) : '';
+    html+='<div class="sec-t">'+(gimg?'<img class="gicon" src="'+gimg+'">':'')+esc(g)+'</div><div class="rgrid" style="--ac:'+ac+'">';
+    groups[g].forEach(function(r){
+      var od=byName(r.o), qr=od?RAR[od.r]:null;
+      html+='<div class="rx">'
+        +'<div class="rx-inner">'+(gimg?'<img class="rxwm w1" src="'+gimg+'"><img class="rxwm w2" src="'+gimg+'">':'')
+          +'<img class="rxsp s1" src="img/ic/ic_sparkle.svg"><img class="rxsp s2" src="img/ic/ic_sparkle.svg">'
+        +'<div class="rx-line">'
+          +'<span class="rx-it" data-act="item" data-n="'+esc(r.a)+'">'+imgTag(r.a)+'<span>'+esc(r.a)+'</span></span>'
+          +'<span class="rx-plus">+</span>'
+          +'<span class="rx-it" data-act="item" data-n="'+esc(r.b)+'">'+imgTag(r.b)+'<span>'+esc(r.b)+'</span></span>'
+        +'</div>'
+        +'<img class="rx-down" src="img/ic/ic_arrow_down.svg">'
+        +'<div class="rx-res"><span class="rx-it" data-act="item" data-n="'+esc(r.o)+'">'+imgTag(r.o)+'<span>'+esc(r.o)+'</span>'
+          +(qr?'<i class="qbadge '+qr[1]+'">'+qr[0]+'</i>':'')+'</span></div>'
+        +'</div>'
+      +'</div>';
+    });
+    html+='</div>';
+  });
+  return html;
+}
+
+function pgrid(rows){
+  var h='<div class="pgrid">';
+  rows.forEach(function(r){
+    h+='<div class="prow">';
+    r.split(/\s+/).forEach(function(c){
+      if(c==='□'||c==='·') h+='<span class="pc E"></span>';
+      else h+='<span class="pc '+c+'">'+esc(c)+'</span>';
+    });
+    h+='</div>';
+  });
+  return h+'</div>';
+}
+
+function plantView(){
+  var G=DATA.guide||{};
+  var h='<div class="sec-t"><img class="gem" src="img/ic/ic_leaf.svg">杂交条件</div>';
+  (G.rules||[]).forEach(function(r,i){
+    h+='<div class="rule"><span class="num">'+(i+1)+'</span><span>'+esc(r)+'</span></div>';
+  });
+  h+='<div class="sec-t"><img class="gem" src="img/ic/ic_sprout.svg">摆法</div>';
+  (G.layouts||[]).forEach(function(l){
+    h+='<div class="lay"><div class="ln">'+esc(l.n)+'</div>'+pgrid(l.grid||[])+'<div class="ld">'+esc(l.d)+'</div></div>';
+  });
+  h+='<div class="sec-t"><img class="gem" src="img/ic/ic_sun.svg">品质与采摘</div><div class="grade">';
+  (G.grades||[]).forEach(function(g){
+    h+='<div>'+esc(g.n)+(g.pick?' · 采 '+esc(g.pick)+' 次退化':' · 不退化')+'</div>';
+  });
+  h+='</div>';
+  if(G.note) h+='<p class="muted" style="margin-top:10px">'+esc(G.note)+'</p>';
+  return h;
+}
+
+function getAuto(){
+  try{
+    if(window.Android && Android.getAuto) return !!Android.getAuto();
+    return true;
+  }catch(e){return true}
+}
+
+function toolIng(q){
+  q=(q||'').trim();
+  if(!q) return '<p class="muted">输入食材看看能做哪些菜。</p>';
+  var terms=q.split(/[\s,，、]+/).filter(Boolean);
+  var list=DATA.dishes.filter(function(d){
+    var ing=d.ing||'';
+    return terms.every(function(t){return ing.indexOf(t)>=0});
+  });
+  if(!list.length) return '<p class="muted">没有找到用这些食材的菜。</p>';
+  return '<div class="sec-t">可做 <small>'+list.length+' 道</small></div><div class="grid">'+list.map(card).join('')+'</div>';
+}
+function toolFriend(q){
+  q=(q||'').trim();
+  if(!q) return '<p class="muted">输入岛民名字或礼物名字。</p>';
+  var list=DATA.friends.filter(function(f){
+    return (f.n+' '+(f.like||'')+' '+(f.fav||'')+' '+(f.hate||'')+' '+(f.job||'')).indexOf(q)>=0;
+  });
+  if(!list.length) return '<p class="muted">没找到。</p>';
+  var h='<div class="sec-t">相关岛民 <small>'+list.length+' 位</small></div>';
+  list.forEach(function(f){
+    var rel=[];
+    if((f.like||'').indexOf(q)>=0) rel.push('喜爱');
+    if((f.fav||'').indexOf(q)>=0) rel.push('好感');
+    if((f.hate||'').indexOf(q)>=0) rel.push('反感');
+    h+='<div class="trow" data-act="item" data-n="'+esc(f.n)+'">'+imgTag(f.n)+
+       '<div class="tt"><b>'+esc(f.n)+'</b><span>'+esc(f.job)+(rel.length?' · '+rel.join('、'):'')+'</span></div></div>';
+  });
+  return h;
+}
+function toolMix(q1,q2){
+  q1=(q1||'').trim(); q2=(q2||'').trim();
+  if(!q1 && !q2) return '<p class="muted">输入两朵花的名字，看看能配出什么。</p>';
+  var list=DATA.recipes.filter(function(r){
+    if(q1 && q2) return (r.a.indexOf(q1)>=0&&r.b.indexOf(q2)>=0)||(r.a.indexOf(q2)>=0&&r.b.indexOf(q1)>=0);
+    var t=q1||q2;
+    return r.a.indexOf(t)>=0||r.b.indexOf(t)>=0;
+  });
+  if(!list.length) return '<p class="muted">没有匹配的配方。</p>';
+  var h='<div class="sec-t">能配出 <small>'+list.length+' 条</small></div><div class="rl">';
+  list.forEach(function(r){
+    var od=byName(r.o), qr=od?RAR[od.r]:null;
+    h+='<div class="recipe">'
+      +'<span class="rn" data-act="item" data-n="'+esc(r.a)+'">'+imgTag(r.a)+'<span>'+esc(r.a)+'</span></span>'
+      +'<span class="ar">+</span>'
+      +'<span class="rn" data-act="item" data-n="'+esc(r.b)+'">'+imgTag(r.b)+'<span>'+esc(r.b)+'</span></span>'
+      +'<span class="ar">→</span>'
+      +'<span class="rn out" data-act="item" data-n="'+esc(r.o)+'">'+imgTag(r.o)+'<span>'+esc(r.o)+'</span>'+(qr?'<i class="qbadge '+qr[1]+'">'+qr[0]+'</i>':'')+'</span>'
+      +'</div>';
+  });
+  return h+'</div>';
+}
+function toolView(){
+  return '<div class="sec-t">食材查菜</div>'
+   + '<p class="muted" style="margin:0 0 6px">输入你有的食材（多个用空格隔开），看看能做什么菜。</p>'
+   + '<input id="tool-ing" class="sinput" placeholder="比如：菠萝 谷物" value="'+esc(S.ti||'')+'">'
+   + '<div id="tool-ing-res">'+toolIng(S.ti)+'</div>'
+   + '<div class="sec-t">岛民礼物</div>'
+   + '<p class="muted" style="margin:0 0 6px">输入岛民名字或礼物名字，看谁喜欢。</p>'
+   + '<input id="tool-friend" class="sinput" placeholder="比如：鹤玉 / 地三鲜" value="'+esc(S.tf||'')+'">'
+   + '<div id="tool-friend-res">'+toolFriend(S.tf)+'</div>'
+   + '<div class="sec-t">两朵花配什么</div>'
+   + '<p class="muted" style="margin:0 0 6px">输入两朵花的名字，看能配出什么；只填一朵也可以。</p>'
+   + '<div class="twoin"><input id="tool-f1" class="sinput" placeholder="第一朵花" value="'+esc(S.tm1||'')+'"><input id="tool-f2" class="sinput" placeholder="第二朵花" value="'+esc(S.tm2||'')+'"></div>'
+   + '<div id="tool-mix-res">'+toolMix(S.tm1,S.tm2)+'</div>';
+}
+
+function setView(){
+  var auto=getAuto();
+  var h='<div class="setbox"><h3><img class="hic" src="img/ic/ic_flower.svg">当前数据</h3>'
+   + '<p>版本 '+esc(DATA.ver)+' · '+esc(DATA.date)+'</p>'
+   + '<p>'+DATA.flowers.length+' 种花 · '+DATA.crops.length+' 种作物 · '+DATA.recipes.length+' 条配方</p></div>';
+  h+='<div class="setbox"><h3><img class="hic" src="img/ic/ic_cloud.svg">自动更新</h3>'
+   + '<label class="switchrow"><span>打开 App 时自动检查</span><input type="checkbox" id="autochk"'+(auto?' checked':'')+'></label>'
+   + '<button class="btn" data-act="checkupdate">立即检查</button>'
+   + '</div>';
+  var appv=(window.Android&&Android.getAppVersion)?Android.getAppVersion():'';
+  h+='<div class="setbox"><h3><img class="hic" src="img/ic/ic_cloud.svg">软件更新</h3>'
+   + '<p>当前版本 v'+esc(appv||'—')+'</p>'
+   + '<button class="btn" data-act="checkapp">检查软件更新</button>'
+   + '<p>发现新版本会提示你，可以先不更新。</p></div>';
+  return h;
+}
+
+function render(){
+  var v=$('view');
+  if(!DATA){ v.innerHTML='<p class="muted">加载中…</p>'; return; }
+  if(S.tab==='home') v.innerHTML=homeView();
+  else if(S.tab==='dex') v.innerHTML=dexView();
+  else if(S.tab==='mix'){ v.innerHTML=mixView(); var ml=$('mixlist'); if(ml) ml.innerHTML=mixListHtml(); }
+  else if(S.tab==='plant') v.innerHTML=plantView();
+  else if(S.tab==='tool') v.innerHTML=toolView();
+  else v.innerHTML=setView();
+  var ve=$('ver'); if(ve) ve.textContent='v'+DATA.ver;
+  var bs=document.querySelectorAll('#tabs button');
+  for(var i=0;i<bs.length;i++) bs[i].classList.toggle('on', bs[i].dataset.tab===S.tab);
+}
+
+function loadData(){
+  return new Promise(function(res,rej){
+    var x=new XMLHttpRequest();
+    x.open('GET','data.json?t='+Date.now(),true);
+    x.onload=function(){ try{ DATA=JSON.parse(x.responseText); initMaps(); res(); }catch(e){ rej(e); } };
+    x.onerror=function(){ rej(new Error('读取失败')); };
+    x.send();
+  });
+}
+
+document.body.addEventListener('click', function(e){
+  var el=e.target.closest? e.target.closest('[data-act]') : null;
+  if(!el) return;
+  var a=el.dataset.act;
+  if(a==='tab'){
+    push();
+    S.tab=el.dataset.tab; S.item=null; S.group=null; S.q=''; S.region=''; S.qual=''; S.seedcat=''; S.gx=''; S.sex=''; S.subcat=''; S.place=''; S.season=''; S.time=''; S.weather=''; S.color=''; S.style=''; S.set=''; S.ti=''; S.tf=''; S.tm1=''; S.tm2='';
+    var q=$('q'); if(q) q.value='';
+    render();
+  } else if(a==='type'){
+    push(); S.type=el.dataset.type; S.group=null; S.item=null; S.region=''; S.qual=''; S.seedcat=''; S.gx=''; S.sex=''; S.subcat=''; S.place=''; S.season=''; S.time=''; S.weather=''; S.color=''; S.style=''; S.set=''; S.ti=''; S.tf=''; S.tm1=''; S.tm2=''; render();
+  } else if(a==='fset'){
+    S[el.dataset.key]=el.dataset.val; render();
+  } else if(a==='group'){
+    push(); S.group=el.dataset.g; S.item=null; render();
+  } else if(a==='item'){
+    push(); S.item=el.dataset.n; S.tab='dex'; S.q=''; var q2=$('q'); if(q2) q2.value=''; render(); window.scrollTo(0,0);
+  } else if(a==='back'){
+    goBack();
+  } else if(a==='go'){
+    push(); S.tab='dex'; S.type=el.dataset.to; S.group=null; S.item=null; S.q=''; render();
+  } else if(a==='checkupdate'){
+    if(window.Android && window.Android.checkUpdate){ toast('正在检查更新…'); window.Android.checkUpdate(); }
+    else toast('手机上才能检查更新');
+  } else if(a==='checkapp'){
+    if(window.Android && window.Android.checkAppUpdate){ toast('正在检查软件更新…'); window.Android.checkAppUpdate(); }
+    else toast('手机上才能检查');
+  } else if(a==='own'){
+    var oo=BYK[el.dataset.k]; if(oo){ toggleOwn(oo); render(); }
+  } else if(a==='fav'){
+    var fv=BYK[el.dataset.k]; if(fv){ toggleFav(fv); render(); }
+  }
+});
+
+document.body.addEventListener('change', function(e){
+  if(e.target && e.target.id==='autochk'){
+    try{
+      if(window.Android && Android.setAuto) Android.setAuto(e.target.checked);
+      else localStorage.setItem('xbgd_auto', e.target.checked?'1':'0');
+    }catch(err){}
+    toast(e.target.checked?'已开启自动检查':'已关闭自动检查');
+  }
+});
+
+var qEl=$('q');
+if(qEl) qEl.addEventListener('input', function(){
+  var v=qEl.value.trim();
+  if(v && !S.q) push();
+  S.q=v;
+  if(S.q){ S.tab='dex'; S.group=null; S.item=null; }
+  if(S.tab==='dex') render();
+});
+
+document.body.addEventListener('input', function(e){
+  if(e.target && e.target.id==='mixq'){
+    S.mixQ=e.target.value.trim();
+    var l=$('mixlist'); if(l) l.innerHTML=mixListHtml();
+  } else if(e.target && e.target.id==='tool-ing'){
+    S.ti=e.target.value;
+    var r1=$('tool-ing-res'); if(r1) r1.innerHTML=toolIng(e.target.value);
+  } else if(e.target && e.target.id==='tool-friend'){
+    S.tf=e.target.value;
+    var r2=$('tool-friend-res'); if(r2) r2.innerHTML=toolFriend(e.target.value);
+  } else if(e.target && (e.target.id==='tool-f1'||e.target.id==='tool-f2')){
+    S.tm1=($('tool-f1')||{}).value||''; S.tm2=($('tool-f2')||{}).value||'';
+    var r3=$('tool-mix-res');
+    if(r3) r3.innerHTML=toolMix(S.tm1,S.tm2);
+  }
+});
+
+window.__onUpdate=function(type,msg){
+  if(type==='updated'){
+    loadData().then(function(){ render(); toast(msg||'更新成功'); })
+      .catch(function(){ toast('更新了，但读取失败'); });
+  } else if(type==='uptodate'){
+    toast(msg||'已是最新版本');
+  } else {
+    toast('更新失败：'+(msg||'未知错误'));
+  }
+};
+
+loadData().then(render).catch(function(){ $('view').innerHTML='<p class="muted">加载数据失败，请重试。</p>'; });
+
+window.__onAppUpdate=function(type,ver,url,note){
+  if(type==='found'){
+    window.__upVer=ver; window.__upUrl=url||'';
+    var m=$('upmodal');
+    if(m){
+      var v=$('upver'); if(v) v.textContent='v'+ver;
+      var n=$('upnote'); if(n) n.textContent=note||'';
+      m.classList.add('on');
+    }
+  } else if(type==='latest'){
+    toast('软件已是最新版本 v'+ver);
+  } else {
+    toast('软件更新检查失败：'+(ver||''));
+  }
+};
+(function(){
+  var later=$('uplater'), now=$('upnow');
+  if(later) later.addEventListener('click', function(){
+    var m=$('upmodal'); if(m) m.classList.remove('on');
+    if(window.Android && Android.appPrompted) Android.appPrompted(window.__upVer||'');
+  });
+  if(now) now.addEventListener('click', function(){
+    var m=$('upmodal'); if(m) m.classList.remove('on');
+    if(window.Android && Android.appPrompted) Android.appPrompted(window.__upVer||'');
+    if(window.Android && Android.downloadAppUpdate){
+      var dm=$('dlmodal'); if(dm) dm.classList.add('on');
+      var db=$('dlbar'); if(db) db.style.width='0%';
+      var dt=$('dltext'); if(dt) dt.textContent='准备中…';
+      Android.downloadAppUpdate(window.__upUrl||'', window.__upVer||'');
+    } else toast('手机上才能更新');
+  });
+})();
+
+function fmtSize(b){
+  if(!b||b<0) return '';
+  if(b>=1048576) return (b/1048576).toFixed(1)+'MB';
+  return Math.round(b/1024)+'KB';
+}
+window.__onAppDownloadProgress=function(pct,got,total){
+  var m=$('dlmodal'); if(m) m.classList.add('on');
+  var bar=$('dlbar'); if(bar) bar.style.width=(pct||0)+'%';
+  var t=$('dltext');
+  if(t) t.textContent=(pct||0)+'%'+(total>0?(' · '+fmtSize(got)+' / '+fmtSize(total)):'');
+};
+window.__onAppDownloadDone=function(ok,msg){
+  var m=$('dlmodal'); if(m) m.classList.remove('on');
+  if(msg) toast(msg);
+};
+(function(){
+  var c=$('dlcancel');
+  if(c) c.addEventListener('click', function(){
+    if(window.Android && Android.cancelAppDownload) Android.cancelAppDownload();
+    else { var m=$('dlmodal'); if(m) m.classList.remove('on'); }
+  });
+})();
