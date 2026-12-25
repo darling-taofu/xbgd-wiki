@@ -848,6 +848,7 @@ function render(){
   else v.innerHTML=setView();
   var bs=document.querySelectorAll('#tabs button');
   for(var i=0;i<bs.length;i++) bs[i].classList.toggle('on', bs[i].dataset.tab===S.tab);
+  document.body.classList.toggle('batching', S.tab==='dex' && !!S.batch);
 }
 
 function loadData(){

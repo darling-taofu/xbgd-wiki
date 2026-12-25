@@ -350,3 +350,6 @@ nav#tabs button.on{color:var(--brand);background:linear-gradient(180deg,#e8f5ee,
 .bbtns{display:flex;flex-wrap:wrap;gap:6px}
 .bbtns button{border:0;background:#e8f1ea;color:var(--brand);border-radius:10px;padding:7px 10px;
   font-size:12px;font-weight:600}
+
+/* 批量模式底部留白 */
+body.batching{padding-bottom:calc(200px + env(safe-area-inset-bottom,0px))}
