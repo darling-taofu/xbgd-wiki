@@ -391,3 +391,8 @@ body.dark .toast{background:rgba(230,240,232,.95);color:#1a211d}
 /* 字号（网页预览兜底） */
 body.font-s{zoom:.92}
 body.font-l{zoom:1.08}
+
+/* 更新记录 */
+.clrow{display:flex;gap:8px;font-size:12.5px;padding:6px 0;border-bottom:1px dashed var(--line)}
+.clrow b{color:var(--brand);flex:none;width:44px}
+.clrow span{flex:1;color:#5a665c;line-height:1.5}

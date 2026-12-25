@@ -747,6 +747,16 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void openUrl(final String url) {
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); }
+                    catch (Exception e) { toastJs("打不开链接"); }
+                }
+            });
+        }
+
+        @JavascriptInterface
         public void finish() {
             runOnUiThread(new Runnable() {
                 public void run() { MainActivity.this.finish(); }

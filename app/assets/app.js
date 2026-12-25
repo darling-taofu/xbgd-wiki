@@ -176,6 +176,7 @@ function homeView(){
    + '<div class="qbtn" data-act="go" data-to="crop"><span class="qb-ic">✿</span><span>作物图鉴<small>17 种，含果王</small></span></div>'
    + '<div class="qbtn" data-act="tab" data-tab="mix"><span class="qb-ic">⇄</span><span>杂交速查<small>谁和谁配出什么</small></span></div>'
    + '<div class="qbtn" data-act="tab" data-tab="plant"><span class="qb-ic">☘</span><span>种植方法<small>摆法、浇水、防退化</small></span></div>'
+   + '<div class="qbtn" data-act="random"><span class="qb-ic">✦</span><span>随机看看<small>随便翻一个条目</small></span></div>'
    + '</div>';
   h+='<div class="sec-t">小提示</div><div class="muted">搜索框能搜花、作物、种子和颜色；点任意一项看详情，配方里的亲本也能点。</div>';
   var allarr=[].concat(DATA.flowers,DATA.crops,DATA.seeds,DATA.creatures,DATA.friends,DATA.cloths,DATA.furniture,DATA.dishes,DATA.materials,DATA.envplants);
@@ -510,6 +511,7 @@ function detailView(name){
    + '<button class="ownbtn'+(hasOwn(o)?' on':'')+'" data-act="own" data-k="'+esc(o._k||'')+'">'+(hasOwn(o)?'✓ 已收集 · 点此取消':'标记为已收集')+'</button>'
    + '<button class="favbtn'+(hasFav(o)?' on':'')+'" data-act="fav" data-k="'+esc(o._k||'')+'">'+(hasFav(o)?'★ 已收藏 · 点此取消':'加入我的收藏')+'</button>'
    + '<button class="favbtn" data-act="shareimg" data-k="'+esc(o._k||'')+'">分享图</button>'
+   + '<button class="favbtn" data-act="feedback" data-k="'+esc(o._k||'')+'">反馈</button>'
    + '</div><div class="detail">'
    + '<img class="ddeco dd1" src="img/ic/ic_flower.svg"><img class="ddeco dd2" src="img/ic/ic_leaf.svg">';
   h+='<div class="dtop">'+imgTag(o.n,'dimg')+'<div><div class="dname">'+esc(o.n)+'</div><div class="dtags">'
@@ -922,9 +924,11 @@ function setView(){
   h+='<div class="setbox"><h3><img class="hic" src="img/ic/ic_cloud.svg">软件更新</h3>'
    + '<p>当前版本 v'+esc(appv||'—')+'</p>'
    + '<button class="btn" data-act="checkapp">检查软件更新</button>'
+   + '<button class="btn sec" data-act="changelog">更新记录</button>'
    + '<p>发现新版本会提示你，可以先不更新。</p></div>';
   h+='<div class="setbox"><h3>外观</h3>'
    + '<label class="switchrow"><span>深色模式</span><input type="checkbox" id="darkchk"'+(document.body.classList.contains('dark')?' checked':'')+'></label>'
+   + '<label class="switchrow"><span>分享图用简洁版（只显示名字）</span><input type="checkbox" id="sharechk"'+(localStorage.getItem('xbgd_share')==='1'?' checked':'')+'></label>'
    + '<div class="btnrow"><button class="btn sec" data-act="font" data-v="s">小字</button><button class="btn sec" data-act="font" data-v="m">中字</button><button class="btn sec" data-act="font" data-v="l">大字</button></div>'
    + '</div>';
   h+='<div class="setbox"><h3>收集记录备份</h3>'
@@ -1055,6 +1059,14 @@ document.body.addEventListener('click', function(e){
     }
   } else if(a==='gsmode'){
     S.gsmode=!S.gsmode; render();
+  } else if(a==='feedback'){
+    openFeedback(el.dataset.k);
+  } else if(a==='random'){
+    var rarr=[].concat(DATA.flowers,DATA.crops,DATA.seeds,DATA.creatures,DATA.friends,DATA.cloths,DATA.furniture,DATA.dishes,DATA.materials,DATA.envplants);
+    var pick=rarr[Math.floor(Math.random()*rarr.length)];
+    if(pick){ push(); S.tab='dex'; S.item=pick.n; S.q=''; S.batch=false; S.ownf=''; S.gsmode=false; var qq=$('q'); if(qq) qq.value=''; render(); window.scrollTo(0,0); }
+  } else if(a==='changelog'){
+    showChangelog();
   } else if(a==='shareimg'){
     var so=BYK[el.dataset.k]; if(so) shareImage(so.n);
   } else if(a==='checkapp'){
@@ -1071,6 +1083,10 @@ document.body.addEventListener('change', function(e){
   if(e.target && e.target.id==='darkchk'){
     localStorage.setItem('xbgd_dark', e.target.checked?'1':'0');
     document.body.classList.toggle('dark', e.target.checked);
+    return;
+  }
+  if(e.target && e.target.id==='sharechk'){
+    localStorage.setItem('xbgd_share', e.target.checked?'1':'0');
     return;
   }
   if(e.target && e.target.id==='autochk'){
@@ -1178,6 +1194,7 @@ function shareLines(o){
 function shareImage(name){
   var o=byName(name); if(!o) return;
   var lines=shareLines(o);
+  if(localStorage.getItem('xbgd_share')==='1') lines=[];
   if(lines.length>18) lines=lines.slice(0,18);
   var W=760, LH=36, startY=650;
   var H=Math.max(900, startY + lines.length*LH + 100);
@@ -1268,3 +1285,54 @@ window.__onAppDownloadDone=function(ok,msg){
 
 document.body.classList.toggle('dark', localStorage.getItem('xbgd_dark')==='1');
 applyFont();
+
+var CHANGELOG=[
+ ['3.18','分享图加入详细信息和杂交路径'],
+ ['3.17','配花路线、材料查询、拼音搜索、套装总览、收藏备份、深色模式、分享图'],
+ ['3.16','批量操作栏不再遮住内容'],
+ ['3.15','首页去掉版本与日期显示'],
+ ['3.14','新增已收集/未收集筛选、收藏页'],
+ ['3.13','批量选择不再整页刷新'],
+ ['3.12','图鉴批量选择、多个下载源'],
+ ['3.11','支持多个软件更新地址'],
+ ['3.10','更新地址切到 Gitee'],
+ ['3.9','修复应用内更新、下载进度条、清理旧包'],
+ ['3.8','软件更新支持多地址'],
+ ['3.6','软件更新、自动检查、后台下载安装']
+];
+function openFeedback(k){
+  var o=BYK[k]; if(!o) return;
+  var t=$('fbtext');
+  if(t) t.value='【纠错】'+o.n+'\n哪里不对：\n（比如：售价应该是 15 / 配方写错了 / 图片不对）\n';
+  var m=$('fbmodal'); if(m) m.classList.add('on');
+}
+function showChangelog(){
+  var b=$('clbody');
+  if(b) b.innerHTML=CHANGELOG.map(function(c){ return '<div class="clrow"><b>v'+c[0]+'</b><span>'+esc(c[1])+'</span></div>'; }).join('');
+  var m=$('clmodal'); if(m) m.classList.add('on');
+}
+(function(){
+  var fbClose=$('fbclose');
+  if(fbClose) fbClose.addEventListener('click', function(){ var m=$('fbmodal'); if(m) m.classList.remove('on'); });
+  var fc=$('fbcopy');
+  if(fc) fc.addEventListener('click', function(){
+    var t=($('fbtext')||{}).value||'';
+    if(window.Android && Android.copyText) Android.copyText(t); else toast('手机上才能复制');
+  });
+  var fg=$('fbgh');
+  if(fg) fg.addEventListener('click', function(){
+    var t=($('fbtext')||{}).value||'';
+    var u='https://github.com/darling-taofu/xbgd-wiki/issues/new?title='+encodeURIComponent('纠错')+'&body='+encodeURIComponent(t);
+    if(window.Android && Android.openUrl) Android.openUrl(u); else window.open(u,'_blank');
+  });
+  var fe=$('fbgitee');
+  if(fe) fe.addEventListener('click', function(){
+    var t=($('fbtext')||{}).value||'';
+    if(window.Android && Android.copyText) Android.copyText(t);
+    if(window.Android && Android.openUrl) Android.openUrl('https://gitee.com/xxy_xyx_io/xbgd-wiki-release/issues/new');
+    else window.open('https://gitee.com/xxy_xyx_io/xbgd-wiki-release/issues/new','_blank');
+    toast('已复制内容，粘贴过去就行');
+  });
+  var cc=$('clclose');
+  if(cc) cc.addEventListener('click', function(){ var m=$('clmodal'); if(m) m.classList.remove('on'); });
+})();
