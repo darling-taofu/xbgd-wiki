@@ -111,6 +111,7 @@ function push(){
   if(STACK.length>MAXSTACK) STACK.shift();
 }
 function goBack(){
+  if(S.batch){ S.batch=false; S.sel=[]; render(); return; }
   if(S.q){ S.q=''; var q=$('q'); if(q){q.value=''} render(); return; }
   if(S.tab==='dex' && S.subcat){ S.subcat=''; render(); return; }
   if((S.tab==='dex'||S.tab==='mix') && S.region){ S.region=''; render(); return; }
@@ -140,9 +141,11 @@ function card(o){
   var sub=o.c||o.ft||o.sub||(o.job?o.job:'')||o.t||'';
   if(!sub && o.p===undefined && o.ft===undefined && /种子$/.test(o.n)) sub='种子';
   var own=hasOwn(o), fav=hasFav(o);
-  return '<div class="card'+(own?' owned':'')+'" data-act="item" data-n="'+esc(o.n)+'">'+qualityFlag(o)+imgTag(o.n,'cimg')
+  var seld=S.batch && o._k && S.sel.indexOf(o._k)>=0;
+  return '<div class="card'+(own?' owned':'')+(seld?' seld':'')+'" data-act="item" data-k="'+esc(o._k||'')+'" data-n="'+esc(o.n)+'">'+qualityFlag(o)+imgTag(o.n,'cimg')
     + (fav?'<span class="favmark">★</span>':'')
     + (own?'<span class="ownedmark">✓</span>':'')
+    + (seld?'<span class="selmark">✓</span>':'')
     + '<div class="nm">'+esc(o.n)+'</div>'
     + '<div class="sub">'+esc(sub)+'</div></div>';
 }
@@ -222,6 +225,17 @@ function regionOpts(list){
   return a;
 }
 
+function batchBarHtml(){
+  return '<div class="batchbar">'
+   + '<div class="binfo">已选 <b>'+S.sel.length+'</b> 项</div>'
+   + '<div class="bbtns">'
+   + '<button data-act="bact" data-op="own">标为已收集</button>'
+   + '<button data-act="bact" data-op="unown">取消收集</button>'
+   + '<button data-act="bact" data-op="fav">加入收藏</button>'
+   + '<button data-act="bact" data-op="unfav">取消收藏</button>'
+   + '</div></div>';
+}
+
 function dexView(){
   if(S.item) return detailView(S.item);
   if(S.q) return searchView();
@@ -244,6 +258,9 @@ function dexView(){
   var town=0; titems.forEach(function(x){ if(hasOwn(x)) town++; });
   var tpct=titems.length?Math.round(town*100/titems.length):0;
   h+='<div class="prog"><div class="progbar"><i style="width:'+tpct+'%"></i></div><span>已收集 '+town+' / '+titems.length+'</span></div>';
+  h+='<div class="batchrow"><button class="chip'+(S.batch?' on':'')+'" data-act="batch">'+(S.batch?'退出批量':'批量选择')+'</button>'
+   + (S.batch?'<button class="chip" data-act="bselall">全选</button><button class="chip" data-act="bselnone">清空</button>':'')
+   + '<span class="muted">'+(S.batch?'点卡片多选，再点底部按钮批量操作':'')+'</span></div>';
 
   if(S.type==='seed'){
     h+='<div class="filters">'+fbox('region','地区',regionOpts(['禾夏','塔法']),S.region)
@@ -782,7 +799,7 @@ function render(){
   var v=$('view');
   if(!DATA){ v.innerHTML='<p class="muted">加载中…</p>'; return; }
   if(S.tab==='home') v.innerHTML=homeView();
-  else if(S.tab==='dex') v.innerHTML=dexView();
+  else if(S.tab==='dex') v.innerHTML=dexView()+(S.batch?batchBarHtml():'');
   else if(S.tab==='mix'){ v.innerHTML=mixView(); var ml=$('mixlist'); if(ml) ml.innerHTML=mixListHtml(); }
   else if(S.tab==='plant') v.innerHTML=plantView();
   else if(S.tab==='tool') v.innerHTML=toolView();
@@ -808,16 +825,21 @@ document.body.addEventListener('click', function(e){
   var a=el.dataset.act;
   if(a==='tab'){
     push();
-    S.tab=el.dataset.tab; S.item=null; S.group=null; S.q=''; S.region=''; S.qual=''; S.seedcat=''; S.gx=''; S.sex=''; S.subcat=''; S.place=''; S.season=''; S.time=''; S.weather=''; S.color=''; S.style=''; S.set=''; S.ti=''; S.tf=''; S.tm1=''; S.tm2='';
+    S.tab=el.dataset.tab; S.item=null; S.group=null; S.q=''; S.region=''; S.qual=''; S.seedcat=''; S.gx=''; S.sex=''; S.subcat=''; S.place=''; S.season=''; S.time=''; S.weather=''; S.color=''; S.style=''; S.set=''; S.ti=''; S.tf=''; S.tm1=''; S.tm2=''; S.batch=false; S.sel=[];
     var q=$('q'); if(q) q.value='';
     render();
   } else if(a==='type'){
-    push(); S.type=el.dataset.type; S.group=null; S.item=null; S.region=''; S.qual=''; S.seedcat=''; S.gx=''; S.sex=''; S.subcat=''; S.place=''; S.season=''; S.time=''; S.weather=''; S.color=''; S.style=''; S.set=''; S.ti=''; S.tf=''; S.tm1=''; S.tm2=''; render();
+    push(); S.type=el.dataset.type; S.group=null; S.item=null; S.region=''; S.qual=''; S.seedcat=''; S.gx=''; S.sex=''; S.subcat=''; S.place=''; S.season=''; S.time=''; S.weather=''; S.color=''; S.style=''; S.set=''; S.ti=''; S.tf=''; S.tm1=''; S.tm2=''; S.batch=false; S.sel=[]; render();
   } else if(a==='fset'){
     S[el.dataset.key]=el.dataset.val; render();
   } else if(a==='group'){
     push(); S.group=el.dataset.g; S.item=null; render();
   } else if(a==='item'){
+    if(S.tab==='dex' && S.batch){
+      var kk=(el.dataset.k||'');
+      if(kk){ var ii=S.sel.indexOf(kk); if(ii>=0) S.sel.splice(ii,1); else S.sel.push(kk); }
+      render(); return;
+    }
     push(); S.item=el.dataset.n; S.tab='dex'; S.q=''; var q2=$('q'); if(q2) q2.value=''; render(); window.scrollTo(0,0);
   } else if(a==='back'){
     goBack();
@@ -826,6 +848,24 @@ document.body.addEventListener('click', function(e){
   } else if(a==='checkupdate'){
     if(window.Android && window.Android.checkUpdate){ toast('正在检查更新…'); window.Android.checkUpdate(); }
     else toast('手机上才能检查更新');
+  } else if(a==='batch'){
+    S.batch=!S.batch; S.sel=[]; render();
+  } else if(a==='bselall'){
+    S.sel=itemsOfType(S.type).map(function(x){return x._k}).filter(Boolean); render();
+  } else if(a==='bselnone'){
+    S.sel=[]; render();
+  } else if(a==='bact'){
+    var op=el.dataset.op;
+    S.sel.forEach(function(k){
+      var oo=BYK[k]; if(!oo) return;
+      if(op==='own'){ if(OWN.indexOf(k)<0) OWN.push(k); }
+      else if(op==='unown'){ var i1=OWN.indexOf(k); if(i1>=0) OWN.splice(i1,1); }
+      else if(op==='fav'){ if(FAV.indexOf(k)<0) FAV.push(k); }
+      else if(op==='unfav'){ var i2=FAV.indexOf(k); if(i2>=0) FAV.splice(i2,1); }
+    });
+    lsSave(OWNK,OWN); lsSave(FAVK,FAV);
+    toast('已处理 '+S.sel.length+' 项');
+    S.sel=[]; render();
   } else if(a==='checkapp'){
     if(window.Android && window.Android.checkAppUpdate){ toast('正在检查软件更新…'); window.Android.checkAppUpdate(); }
     else toast('手机上才能检查');
@@ -887,7 +927,14 @@ loadData().then(render).catch(function(){ $('view').innerHTML='<p class="muted">
 
 window.__onAppUpdate=function(type,ver,url,note){
   if(type==='found'){
-    window.__upVer=ver; window.__upUrl=url||'';
+    window.__upVer=ver;
+    var uarr=[];
+    try{
+      var tmp=JSON.parse(url);
+      if(Array.isArray(tmp)) uarr=tmp;
+      else if(typeof tmp==='string'&&tmp) uarr=[tmp];
+    }catch(e){ if(url) uarr=[url]; }
+    window.__upUrls=uarr; window.__upUrl=uarr[0]||'';
     var m=$('upmodal');
     if(m){
       var v=$('upver'); if(v) v.textContent='v'+ver;
@@ -913,7 +960,7 @@ window.__onAppUpdate=function(type,ver,url,note){
       var dm=$('dlmodal'); if(dm) dm.classList.add('on');
       var db=$('dlbar'); if(db) db.style.width='0%';
       var dt=$('dltext'); if(dt) dt.textContent='准备中…';
-      Android.downloadAppUpdate(window.__upUrl||'', window.__upVer||'');
+      Android.downloadAppUpdate(JSON.stringify(window.__upUrls||[window.__upUrl||'']), window.__upVer||'');
     } else toast('手机上才能更新');
   });
 })();

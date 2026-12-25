@@ -444,7 +444,7 @@ public class MainActivity extends Activity {
         new Thread(new Runnable() {
             public void run() {
                 int bestCode = -1;
-                String bestVer = "", bestUrl = "", bestNote = "";
+                String bestVer = "", bestUrlsJson = "", bestNote = "";
                 String lastErr = null;
                 for (int i = 0; i < urls.length; i++) {
                     String u = urls[i];
@@ -456,8 +456,25 @@ public class MainActivity extends Activity {
                         if (code > bestCode) {
                             bestCode = code;
                             bestVer = j.optString("ver", "");
-                            bestUrl = j.optString("url", "");
                             bestNote = j.optString("note", "");
+                            JSONArray ua = j.optJSONArray("urls");
+                            if (ua != null) {
+                                JSONArray clean = new JSONArray();
+                                for (int k = 0; k < ua.length(); k++) {
+                                    String vv = ua.optString(k, "");
+                                    if (!vv.isEmpty()) clean.put(vv);
+                                }
+                                bestUrlsJson = clean.toString();
+                            } else {
+                                String one = j.optString("url", "");
+                                if (!one.isEmpty()) {
+                                    JSONArray oneArr = new JSONArray();
+                                    oneArr.put(one);
+                                    bestUrlsJson = oneArr.toString();
+                                } else {
+                                    bestUrlsJson = "[]";
+                                }
+                            }
                         }
                     } catch (Exception e) {
                         lastErr = e.getMessage();
@@ -472,7 +489,7 @@ public class MainActivity extends Activity {
                     return;
                 }
                 if (!manual && bestVer.equals(prefs.getString("app_prompt", ""))) return;
-                appCheckResult("window.__onAppUpdate&&window.__onAppUpdate('found'," + jsStr(bestVer) + "," + jsStr(bestUrl) + "," + jsStr(bestNote) + ")");
+                appCheckResult("window.__onAppUpdate&&window.__onAppUpdate('found'," + jsStr(bestVer) + "," + jsStr(bestUrlsJson) + "," + jsStr(bestNote) + ")");
             }
         }).start();
     }
@@ -526,7 +543,25 @@ public class MainActivity extends Activity {
         try { startActivity(i); } catch (Exception e) { toastJs("无法打开安装界面"); }
     }
 
-    private void startAppDownload(final String url, final String ver) {
+    private String[] parseUrlList(String s) {
+        if (s == null) return new String[0];
+        String t = s.trim();
+        if (t.startsWith("[")) {
+            try {
+                JSONArray a = new JSONArray(t);
+                java.util.List<String> l = new java.util.ArrayList<String>();
+                for (int i = 0; i < a.length(); i++) {
+                    String v = a.optString(i, "");
+                    if (!v.isEmpty()) l.add(v);
+                }
+                return l.toArray(new String[0]);
+            } catch (Exception e) { }
+        }
+        if (t.isEmpty()) return new String[0];
+        return new String[]{t};
+    }
+
+    private void startAppDownload(final String urlsJson, final String ver) {
         try {
             if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
                 toastJs("请先允许安装未知来源的应用，然后再点一次更新");
@@ -534,10 +569,23 @@ public class MainActivity extends Activity {
                 try { startActivity(i); } catch (Exception e) {}
                 return;
             }
+            final String[] urls = parseUrlList(urlsJson);
+            if (urls.length == 0) { appDlDone(false, "没有可用的下载地址"); return; }
+            if (urls.length > 1) toastJs("共有 " + urls.length + " 个下载源，失败会自动换");
+            tryDownload(urls, 0, ver);
+        } catch (Exception e) {
+            toastJs("下载失败：" + e.getMessage());
+        }
+    }
+
+    private void tryDownload(final String[] urls, final int idx, final String ver) {
+        if (appDlCancel) return;
+        if (idx >= urls.length) { appDlDone(false, "所有下载地址都失败了"); return; }
+        try {
+            cleanOldApks();
             final DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
             if (dm == null) { toastJs("下载管理器不可用"); return; }
-            cleanOldApks();
-            DownloadManager.Request req = new DownloadManager.Request(Uri.parse(url));
+            DownloadManager.Request req = new DownloadManager.Request(Uri.parse(urls[idx]));
             req.addRequestHeader("User-Agent", "curl/8.5.0");
             req.setTitle("星布谷Wiki 更新");
             req.setDescription("v" + ver);
@@ -547,7 +595,7 @@ public class MainActivity extends Activity {
             final long id = dm.enqueue(req);
             appDlId = id;
             appDlCancel = false;
-            toastJs("开始下载新版本…");
+            toastJs(idx == 0 ? "开始下载新版本…" : "换一个下载源重试…");
             new Thread(new Runnable() {
                 public void run() {
                     long start = System.currentTimeMillis();
@@ -567,12 +615,18 @@ public class MainActivity extends Activity {
                                     appDlDone(true, "下载完成，正在打开安装界面");
                                     installApkUri(uri);
                                 } else {
-                                    try { dm.remove(id); } catch (Exception ex) { }
-                                    appDlDone(false, "下载到的不是安装包，链接可能失效了");
+                                    try { dm.remove(id); } catch (Exception ex) {}
+                                    cleanOldApks();
+                                    tryDownload(urls, idx + 1, ver);
                                 }
                                 return;
                             }
-                            if (st == DownloadManager.STATUS_FAILED) { appDlDone(false, "下载失败"); return; }
+                            if (st == DownloadManager.STATUS_FAILED) {
+                                try { dm.remove(id); } catch (Exception ex) {}
+                                cleanOldApks();
+                                tryDownload(urls, idx + 1, ver);
+                                return;
+                            }
                             int pct = tot > 0 ? (int)(got * 100 / tot) : 0;
                             appProgress(pct, got, tot);
                         } else if (c != null) c.close();
@@ -581,7 +635,7 @@ public class MainActivity extends Activity {
                 }
             }).start();
         } catch (Exception e) {
-            toastJs("下载失败：" + e.getMessage());
+            tryDownload(urls, idx + 1, ver);
         }
     }
 

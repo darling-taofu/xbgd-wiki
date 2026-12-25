@@ -336,3 +336,17 @@ nav#tabs button.on{color:var(--brand);background:linear-gradient(180deg,#e8f5ee,
 .dlbar{height:12px;border-radius:8px;background:#e6ece5;overflow:hidden;margin:12px 0 6px}
 .dlbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#5aa87d,#8fd5ac);transition:width .3s}
 #dltext{font-size:12px;color:var(--muted)}
+
+/* 批量选择 */
+.batchrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}
+.batchrow .muted{font-size:11px}
+.card.seld{outline:3px solid #4a9a72;outline-offset:-3px;background:#eef9f2}
+.selmark{position:absolute;left:8px;bottom:8px;width:18px;height:18px;border-radius:50%;background:#4a9a72;
+  color:#fff;font-size:11px;display:flex;align-items:center;justify-content:center;font-weight:800}
+.batchbar{position:fixed;left:10px;right:10px;bottom:calc(68px + env(safe-area-inset-bottom,0px));z-index:45;
+  background:#fff;border-radius:16px;box-shadow:0 6px 22px rgba(0,0,0,.18);padding:10px 12px}
+.binfo{font-size:13px;color:#3d5a49;margin-bottom:6px}
+.binfo b{color:var(--brand)}
+.bbtns{display:flex;flex-wrap:wrap;gap:6px}
+.bbtns button{border:0;background:#e8f1ea;color:var(--brand);border-radius:10px;padding:7px 10px;
+  font-size:12px;font-weight:600}
