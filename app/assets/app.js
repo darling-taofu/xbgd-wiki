@@ -3,12 +3,13 @@ var S={tab:'home', type:'flower', group:null, item:null, q:'', mixQ:'', region:'
 var RAR={1:['普通','q1'],3:['优质','q3'],4:['珍稀','q4'],5:['特等','q5'],6:['典藏','q6']};
 var OWN_OPTS=[{v:'',t:'全部'},{v:'1',t:'已收集'},{v:'0',t:'未收集'}];
 function ownMatch(x){ if(!S.ownf) return true; var o=hasOwn(x); return S.ownf==='1' ? o : !o; }
-var OWN=[], FAV=[], BYK={};
+var OWN=[], FAV=[], BYK={}, RMAP={};
 var OWNK='xbgd_own', FAVK='xbgd_fav';
 function lsLoad(k){ try{ var v=localStorage.getItem(k); if(v) return JSON.parse(v); }catch(e){} return []; }
 function lsSave(k,a){ try{ localStorage.setItem(k,JSON.stringify(a)); }catch(e){} }
 function initMaps(){
   OWN=lsLoad(OWNK); FAV=lsLoad(FAVK); BYK={};
+  RMAP={}; DATA.recipes.forEach(function(r){ if(!RMAP[r.o]) RMAP[r.o]=r; });
   var packs={flowers:'flower',crops:'crop',seeds:'seed',creatures:'creature',friends:'friend',cloths:'cloth',furniture:'furniture',dishes:'dish',materials:'material',envplants:'envplant'};
   Object.keys(packs).forEach(function(k){
     (DATA[k]||[]).forEach(function(o){ o._k=packs[k]+':'+o.n; BYK[o._k]=o; });
@@ -101,11 +102,11 @@ function toast(m){
   clearTimeout(window.__tt); window.__tt=setTimeout(function(){t.classList.remove('on')},2300);
 }
 
-function snapshot(){return {tab:S.tab,type:S.type,group:S.group,item:S.item,q:S.q,region:S.region,qual:S.qual,seedcat:S.seedcat,gx:S.gx,sex:S.sex,subcat:S.subcat,place:S.place,season:S.season,time:S.time,weather:S.weather,color:S.color,style:S.style,set:S.set,ti:S.ti,tf:S.tf,tm1:S.tm1,tm2:S.tm2,ownf:S.ownf,favcat:S.favcat}}
+function snapshot(){return {tab:S.tab,type:S.type,group:S.group,item:S.item,q:S.q,region:S.region,qual:S.qual,seedcat:S.seedcat,gx:S.gx,sex:S.sex,subcat:S.subcat,place:S.place,season:S.season,time:S.time,weather:S.weather,color:S.color,style:S.style,set:S.set,ti:S.ti,tf:S.tf,tm1:S.tm1,tm2:S.tm2,ownf:S.ownf,favcat:S.favcat,tr:S.tr,tmat:S.tmat}}
 function apply(p){ S.tab=p.tab; S.type=p.type; S.group=p.group; S.item=p.item; S.q=p.q;
   S.region=p.region||''; S.qual=p.qual||''; S.seedcat=p.seedcat||''; S.gx=p.gx||''; S.sex=p.sex||''; S.subcat=p.subcat||'';
   S.place=p.place||''; S.season=p.season||''; S.time=p.time||''; S.weather=p.weather||''; S.color=p.color||''; S.style=p.style||''; S.set=p.set||'';
-  S.ti=p.ti||''; S.tf=p.tf||''; S.tm1=p.tm1||''; S.tm2=p.tm2||''; S.ownf=p.ownf||''; S.favcat=p.favcat||''; }
+  S.ti=p.ti||''; S.tf=p.tf||''; S.tm1=p.tm1||''; S.tm2=p.tm2||''; S.ownf=p.ownf||''; S.favcat=p.favcat||''; S.tr=p.tr||''; S.tmat=p.tmat||''; }
 function sameState(a,b){ return JSON.stringify(a)===JSON.stringify(b); }
 function push(){
   if(STACK.length===0 && !BASE) BASE=snapshot();
@@ -399,6 +400,9 @@ function dexView(){
       moreHtml='<div class="filters filters4">'+fbox('color','颜色',mo(colv),S.color)+fbox('style','风格',mo(styv),S.style)+fbox('set','套装',mo(setv),S.set)+'</div>';
     }
     h+='<div class="filters">'+fbox('subcat','种类',eopts,S.subcat)+fbox('qual','品质',eq,S.qual)+fbox('ownf','收集',OWN_OPTS,S.ownf)+'</div>'+moreHtml;
+    if(S.type==='cloth' || S.type==='furniture'){
+      h+='<div class="batchrow"><button class="chip'+(S.gsmode?' on':'')+'" data-act="gsmode">'+(S.gsmode?'按种类看':'套装总览')+'</button></div>';
+    }
     var el=ea.filter(function(x){
       if(S.subcat && x[ef]!==S.subcat) return false;
       if(S.qual && String(x.r)!==S.qual) return false;
@@ -408,6 +412,15 @@ function dexView(){
       if(!ownMatch(x)) return false;
       return true;
     });
+    if(S.gsmode){
+      var sets=[]; el.forEach(function(x){ if(x.gs && sets.indexOf(x.gs)<0) sets.push(x.gs); });
+      if(!sets.length) return h+'<p class="muted">没有套装信息。</p>';
+      sets.forEach(function(sn){
+        var l=el.filter(function(x){return x.gs===sn});
+        h+='<div class="sec-t">'+esc(sn)+' <small>'+l.length+' 件</small></div><div class="grid">'+l.map(card).join('')+'</div>';
+      });
+      return h;
+    }
     if(S.subcat || S.qual || S.color || S.style || S.set || S.ownf){
       h+='<div class="sec-t">筛选结果 <small>'+el.length+' 种</small></div>';
       h+= el.length? '<div class="grid">'+el.map(card).join('')+'</div>' : '<p class="muted">暂无</p>';
@@ -450,11 +463,30 @@ function filterGroup(type,g){
   return [];
 }
 
+function pyInit(s){
+  var out='';
+  for(var i=0;i<s.length;i++){
+    var ch=s.charAt(i);
+    out += (window.PYMAP && PYMAP[ch]) ? PYMAP[ch] : ch.toLowerCase();
+  }
+  return out.toLowerCase();
+}
+function seqMatch(hay,needle){
+  var j=0;
+  for(var i=0;i<hay.length&&j<needle.length;i++){ if(hay.charAt(i)===needle.charAt(j)) j++; }
+  return j===needle.length;
+}
 function searchView(){
   var q=S.q;
+  var terms=q.toLowerCase().split(/\s+/).filter(Boolean);
   var all=DATA.flowers.concat(DATA.crops, DATA.seeds, DATA.creatures, DATA.friends, DATA.cloths, DATA.furniture, DATA.dishes, DATA.materials, DATA.envplants);
   var hits=all.filter(function(x){
-    return (x.n+' '+(x.c||'')+' '+(x.g||'')+' '+(x.ft||'')+' '+(x.sub||'')+' '+(x.job||'')+' '+(x.gx||'')).indexOf(q)>=0;
+    var text=(x.n+' '+(x.c||'')+' '+(x.g||'')+' '+(x.ft||'')+' '+(x.sub||'')+' '+(x.job||'')+' '+(x.gx||'')).toLowerCase();
+    return terms.every(function(t){
+      if(text.indexOf(t)>=0) return true;
+      if(/^[a-z]+$/.test(t)) return pyInit(x.n).indexOf(t)>=0 || pyInit(x.g||'').indexOf(t)>=0;
+      return false;
+    });
   });
   var h='<div class="sec-t">搜索「'+esc(q)+'」 <small>'+hits.length+' 条</small></div>';
   h+= hits.length? '<div class="grid">'+hits.map(card).join('')+'</div>' : '<p class="muted">没找到，换个词试试。</p>';
@@ -477,6 +509,7 @@ function detailView(name){
   var h='<div class="back"><button data-act="back">‹ 返回</button>'
    + '<button class="ownbtn'+(hasOwn(o)?' on':'')+'" data-act="own" data-k="'+esc(o._k||'')+'">'+(hasOwn(o)?'✓ 已收集 · 点此取消':'标记为已收集')+'</button>'
    + '<button class="favbtn'+(hasFav(o)?' on':'')+'" data-act="fav" data-k="'+esc(o._k||'')+'">'+(hasFav(o)?'★ 已收藏 · 点此取消':'加入我的收藏')+'</button>'
+   + '<button class="favbtn" data-act="shareimg" data-k="'+esc(o._k||'')+'">分享图</button>'
    + '</div><div class="detail">'
    + '<img class="ddeco dd1" src="img/ic/ic_flower.svg"><img class="ddeco dd2" src="img/ic/ic_leaf.svg">';
   h+='<div class="dtop">'+imgTag(o.n,'dimg')+'<div><div class="dname">'+esc(o.n)+'</div><div class="dtags">'
@@ -804,6 +837,55 @@ function toolMix(q1,q2){
   });
   return h+'</div>';
 }
+function toolRoute(q){
+  q=(q||'').trim();
+  if(!q) return '<p class="muted">输入目标花的名字。</p>';
+  var target=null, hits=[];
+  DATA.flowers.forEach(function(f){ if(f.n===q) target=f; else if(f.n.indexOf(q)>=0) hits.push(f); });
+  if(!target){
+    if(hits.length===1) target=hits[0];
+    else if(hits.length>1) return '<p class="muted">找到多朵：'+hits.slice(0,10).map(function(h){return esc(h.n)}).join('、')+'。写全名再试。</p>';
+    else return '<p class="muted">没找到这朵花。</p>';
+  }
+  if(!target.p || !target.p.length) return '<p class="muted">'+esc(target.n)+' 是基础色，不用配。</p>';
+  var steps=[], seen={};
+  function rec(n){
+    if(seen[n]) return; seen[n]=1;
+    var r=RMAP[n]; if(!r) return;
+    rec(r.a); rec(r.b); steps.push(r);
+  }
+  rec(target.n);
+  if(!steps.length) return '<p class="muted">没有找到这朵花的配方。</p>';
+  var h='<div class="sec-t">配出 '+esc(target.n)+' <small>'+steps.length+' 步</small></div><div class="rl">';
+  steps.forEach(function(r){
+    h+='<div class="recipe">'
+      +'<span class="rn" data-act="item" data-n="'+esc(r.a)+'">'+imgTag(r.a)+'<span>'+esc(r.a)+'</span></span>'
+      +'<span class="ar">+</span>'
+      +'<span class="rn" data-act="item" data-n="'+esc(r.b)+'">'+imgTag(r.b)+'<span>'+esc(r.b)+'</span></span>'
+      +'<span class="ar">→</span>'
+      +'<span class="rn out" data-act="item" data-n="'+esc(r.o)+'">'+imgTag(r.o)+'<span>'+esc(r.o)+'</span></span>'
+      +'</div>';
+  });
+  return h+'</div>';
+}
+function toolMat(q){
+  q=(q||'').trim();
+  if(!q) return '<p class="muted">输入材料或物品的名字。</p>';
+  var list=DATA.materials.filter(function(x){ return x.n.indexOf(q)>=0; });
+  if(!list.length) return '<p class="muted">没找到这个材料。</p>';
+  var h='';
+  list.slice(0,8).forEach(function(m){
+    h+='<div class="trow" data-act="item" data-n="'+esc(m.n)+'">'+imgTag(m.n)+
+       '<div class="tt"><b>'+esc(m.n)+'</b><span>'+esc(m.t||m.cat)+(m.ob?' · '+esc(m.ob):'')+(m.isles?' · '+esc(m.isles):'')+'</span></div></div>';
+    var uses=[];
+    DATA.dishes.forEach(function(d){ if((d.ing||'').indexOf(m.n)>=0) uses.push(d.n); });
+    if(uses.length) h+='<p class="muted">用来做菜：'+uses.slice(0,10).map(function(x){return esc(x)}).join('、')+'</p>';
+    var likers=[];
+    DATA.friends.forEach(function(f){ if(((f.like||'')+' '+(f.fav||'')).indexOf(m.n)>=0) likers.push(f.n); });
+    if(likers.length) h+='<p class="muted">岛民喜欢：'+likers.map(function(x){return esc(x)}).join('、')+'</p>';
+  });
+  return h;
+}
 function toolView(){
   return '<div class="sec-t">食材查菜</div>'
    + '<p class="muted" style="margin:0 0 6px">输入你有的食材（多个用空格隔开），看看能做什么菜。</p>'
@@ -816,7 +898,15 @@ function toolView(){
    + '<div class="sec-t">两朵花配什么</div>'
    + '<p class="muted" style="margin:0 0 6px">输入两朵花的名字，看能配出什么；只填一朵也可以。</p>'
    + '<div class="twoin"><input id="tool-f1" class="sinput" placeholder="第一朵花" value="'+esc(S.tm1||'')+'"><input id="tool-f2" class="sinput" placeholder="第二朵花" value="'+esc(S.tm2||'')+'"></div>'
-   + '<div id="tool-mix-res">'+toolMix(S.tm1,S.tm2)+'</div>';
+   + '<div id="tool-mix-res">'+toolMix(S.tm1,S.tm2)+'</div>'
+   + '<div class="sec-t">配花路线</div>'
+   + '<p class="muted" style="margin:0 0 6px">输入目标花的名字，看从基础色要几步配出来。</p>'
+   + '<input id="tool-route" class="sinput" placeholder="比如：寒霜冰凌花" value="'+esc(S.tr||'')+'">'
+   + '<div id="tool-route-res">'+toolRoute(S.tr)+'</div>'
+   + '<div class="sec-t">材料查用途</div>'
+   + '<p class="muted" style="margin:0 0 6px">输入材料名，看怎么获得、能做什么菜、谁喜欢。</p>'
+   + '<input id="tool-mat" class="sinput" placeholder="比如：寒松木" value="'+esc(S.tmat||'')+'">'
+   + '<div id="tool-mat-res">'+toolMat(S.tmat)+'</div>';
 }
 
 function setView(){
@@ -833,6 +923,16 @@ function setView(){
    + '<p>当前版本 v'+esc(appv||'—')+'</p>'
    + '<button class="btn" data-act="checkapp">检查软件更新</button>'
    + '<p>发现新版本会提示你，可以先不更新。</p></div>';
+  h+='<div class="setbox"><h3>外观</h3>'
+   + '<label class="switchrow"><span>深色模式</span><input type="checkbox" id="darkchk"'+(document.body.classList.contains('dark')?' checked':'')+'></label>'
+   + '<div class="btnrow"><button class="btn sec" data-act="font" data-v="s">小字</button><button class="btn sec" data-act="font" data-v="m">中字</button><button class="btn sec" data-act="font" data-v="l">大字</button></div>'
+   + '</div>';
+  h+='<div class="setbox"><h3>收集记录备份</h3>'
+   + '<p>收集和收藏只存在本机，换手机前可以备份一下。</p>'
+   + '<button class="btn" data-act="exportdata">导出（复制到剪贴板）</button>'
+   + '<textarea id="impbox" class="sinput" rows="3" placeholder="把导出内容粘贴到这里，再点导入"></textarea>'
+   + '<button class="btn sec" data-act="importdata">导入备份</button>'
+   + '</div>';
   return h;
 }
 
@@ -867,11 +967,11 @@ document.body.addEventListener('click', function(e){
   var a=el.dataset.act;
   if(a==='tab'){
     push();
-    S.tab=el.dataset.tab; S.item=null; S.group=null; S.q=''; S.region=''; S.qual=''; S.seedcat=''; S.gx=''; S.sex=''; S.subcat=''; S.place=''; S.season=''; S.time=''; S.weather=''; S.color=''; S.style=''; S.set=''; S.ti=''; S.tf=''; S.tm1=''; S.tm2=''; S.batch=false; S.sel=[]; S.ownf=''; S.favcat='';
+    S.tab=el.dataset.tab; S.item=null; S.group=null; S.q=''; S.region=''; S.qual=''; S.seedcat=''; S.gx=''; S.sex=''; S.subcat=''; S.place=''; S.season=''; S.time=''; S.weather=''; S.color=''; S.style=''; S.set=''; S.ti=''; S.tf=''; S.tm1=''; S.tm2=''; S.batch=false; S.sel=[]; S.ownf=''; S.favcat=''; S.tr=''; S.tmat=''; S.gsmode=false;
     var q=$('q'); if(q) q.value='';
     render();
   } else if(a==='type'){
-    push(); S.type=el.dataset.type; S.group=null; S.item=null; S.region=''; S.qual=''; S.seedcat=''; S.gx=''; S.sex=''; S.subcat=''; S.place=''; S.season=''; S.time=''; S.weather=''; S.color=''; S.style=''; S.set=''; S.ti=''; S.tf=''; S.tm1=''; S.tm2=''; S.batch=false; S.sel=[]; S.ownf=''; S.favcat=''; render();
+    push(); S.type=el.dataset.type; S.group=null; S.item=null; S.region=''; S.qual=''; S.seedcat=''; S.gx=''; S.sex=''; S.subcat=''; S.place=''; S.season=''; S.time=''; S.weather=''; S.color=''; S.style=''; S.set=''; S.ti=''; S.tf=''; S.tm1=''; S.tm2=''; S.batch=false; S.sel=[]; S.ownf=''; S.favcat=''; S.tr=''; S.tmat=''; S.gsmode=false; render();
   } else if(a==='fset'){
     S[el.dataset.key]=el.dataset.val; render();
   } else if(a==='group'){
@@ -925,6 +1025,38 @@ document.body.addEventListener('click', function(e){
     lsSave(OWNK,OWN); lsSave(FAVK,FAV);
     toast('已处理 '+S.sel.length+' 项');
     S.sel=[]; render();
+  } else if(a==='dark'){
+    var on2=localStorage.getItem('xbgd_dark')==='1';
+    localStorage.setItem('xbgd_dark', on2?'0':'1');
+    document.body.classList.toggle('dark', !on2);
+    render();
+  } else if(a==='font'){
+    localStorage.setItem('xbgd_font', el.dataset.v||'m');
+    applyFont();
+    toast('字号已改');
+  } else if(a==='exportdata'){
+    var payload=JSON.stringify({own:OWN, fav:FAV});
+    if(window.Android && Android.copyText) Android.copyText(payload);
+    else toast('手机上才能复制');
+  } else if(a==='importdata'){
+    var box=$('impbox'); var txt=(box?box.value:'').trim();
+    if(!txt) toast('先把备份内容粘进去');
+    else {
+      try{
+        var oo2=JSON.parse(txt);
+        var add=0;
+        (oo2.own||[]).forEach(function(k){ if(OWN.indexOf(k)<0){ OWN.push(k); add++; } });
+        (oo2.fav||[]).forEach(function(k){ if(FAV.indexOf(k)<0){ FAV.push(k); add++; } });
+        lsSave(OWNK,OWN); lsSave(FAVK,FAV);
+        if(box) box.value='';
+        toast('已导入，新增 '+add+' 条');
+        render();
+      }catch(e){ toast('备份内容格式不对'); }
+    }
+  } else if(a==='gsmode'){
+    S.gsmode=!S.gsmode; render();
+  } else if(a==='shareimg'){
+    var so=BYK[el.dataset.k]; if(so) shareImage(so.n);
   } else if(a==='checkapp'){
     if(window.Android && window.Android.checkAppUpdate){ toast('正在检查软件更新…'); window.Android.checkAppUpdate(); }
     else toast('手机上才能检查');
@@ -936,6 +1068,11 @@ document.body.addEventListener('click', function(e){
 });
 
 document.body.addEventListener('change', function(e){
+  if(e.target && e.target.id==='darkchk'){
+    localStorage.setItem('xbgd_dark', e.target.checked?'1':'0');
+    document.body.classList.toggle('dark', e.target.checked);
+    return;
+  }
   if(e.target && e.target.id==='autochk'){
     try{
       if(window.Android && Android.setAuto) Android.setAuto(e.target.checked);
@@ -968,6 +1105,12 @@ document.body.addEventListener('input', function(e){
     S.tm1=($('tool-f1')||{}).value||''; S.tm2=($('tool-f2')||{}).value||'';
     var r3=$('tool-mix-res');
     if(r3) r3.innerHTML=toolMix(S.tm1,S.tm2);
+  } else if(e.target && e.target.id==='tool-route'){
+    S.tr=e.target.value;
+    var r4=$('tool-route-res'); if(r4) r4.innerHTML=toolRoute(e.target.value);
+  } else if(e.target && e.target.id==='tool-mat'){
+    S.tmat=e.target.value;
+    var r5=$('tool-mat-res'); if(r5) r5.innerHTML=toolMat(e.target.value);
   }
 });
 
@@ -984,6 +1127,40 @@ window.__onUpdate=function(type,msg){
 
 loadData().then(render).catch(function(){ $('view').innerHTML='<p class="muted">加载数据失败，请重试。</p>'; });
 
+function applyFont(){
+  var f=localStorage.getItem('xbgd_font')||'m';
+  var v=({s:90,m:100,l:115})[f]||100;
+  if(window.Android && Android.setTextZoom) Android.setTextZoom(v);
+  else {
+    document.body.classList.toggle('font-l', f==='l');
+    document.body.classList.toggle('font-s', f==='s');
+  }
+}
+function shareImage(name){
+  var o=byName(name); if(!o) return;
+  var W=760,H=880;
+  var c=document.createElement('canvas'); c.width=W; c.height=H;
+  var g=c.getContext('2d');
+  g.fillStyle='#f6f3ea'; g.fillRect(0,0,W,H);
+  g.fillStyle='#e7f2ea'; g.beginPath(); g.arc(W/2, 320, 215, 0, Math.PI*2); g.fill();
+  var img=new Image();
+  img.onload=function(){ g.drawImage(img, W/2-170, 150, 340, 340); drawText(); };
+  img.onerror=function(){ drawText(); };
+  img.src=imgOf(name);
+  function drawText(){
+    g.textAlign='center';
+    g.fillStyle='#243029'; g.font='bold 44px sans-serif'; g.fillText(o.n, W/2, 590);
+    var tag=[]; if(o.g) tag.push(o.g); if(o.c||o.ft||o.sub) tag.push(o.c||o.ft||o.sub);
+    g.font='26px sans-serif'; g.fillStyle='#7a8a7e'; g.fillText(tag.join(' · '), W/2, 640);
+    if(o.r){ g.font='bold 26px sans-serif'; g.fillStyle='#2f6b4f'; g.fillText((RAR[o.r]||[''])[0], W/2, 690); }
+    g.font='24px sans-serif'; g.fillStyle='#2f6b4f'; g.fillText('星布谷Wiki', W/2, 810);
+    var data=c.toDataURL('image/jpeg', 0.88);
+    if(window.Android && Android.saveImage) Android.saveImage(data, o.n);
+    else {
+      var a=document.createElement('a'); a.href=data; a.download=o.n+'.jpg'; a.click();
+    }
+  }
+}
 window.__onAppUpdate=function(type,ver,url,note){
   if(type==='found'){
     window.__upVer=ver;
@@ -1046,3 +1223,6 @@ window.__onAppDownloadDone=function(ok,msg){
     else { var m=$('dlmodal'); if(m) m.classList.remove('on'); }
   });
 })();
+
+document.body.classList.toggle('dark', localStorage.getItem('xbgd_dark')==='1');
+applyFont();

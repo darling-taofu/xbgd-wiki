@@ -2,6 +2,9 @@ package com.dsh.xbgd;
 
 import android.app.Activity;
 import android.app.DownloadManager;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.ContentValues;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.database.Cursor;
@@ -10,6 +13,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
+import android.provider.MediaStore;
 import android.provider.Settings;
 import android.view.View;
 import android.view.Window;
@@ -19,6 +23,8 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+
+import android.util.Base64;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -30,6 +36,7 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.zip.ZipEntry;
@@ -421,6 +428,34 @@ public class MainActivity extends Activity {
         catch (Exception e) { return 0; }
     }
 
+    private void saveShareImage(String dataUrl, String name) {
+        try {
+            String b64 = dataUrl;
+            int c = b64.indexOf(",");
+            if (c >= 0) b64 = b64.substring(c + 1);
+            byte[] bytes = Base64.decode(b64, Base64.DEFAULT);
+            if (Build.VERSION.SDK_INT >= 29) {
+                ContentValues cv = new ContentValues();
+                cv.put(MediaStore.Images.Media.DISPLAY_NAME, "xbgd_" + System.currentTimeMillis() + ".jpg");
+                cv.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
+                cv.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/星布谷Wiki");
+                Uri uri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, cv);
+                if (uri == null) { toastJs("保存失败"); return; }
+                OutputStream os = getContentResolver().openOutputStream(uri);
+                os.write(bytes);
+                os.close();
+                toastJs("已保存到相册");
+            } else {
+                File dir = getExternalFilesDir(Environment.DIRECTORY_PICTURES);
+                File f = new File(dir, "xbgd_" + System.currentTimeMillis() + ".jpg");
+                FileOutputStream fo = new FileOutputStream(f);
+                fo.write(bytes);
+                fo.close();
+                toastJs("已保存：" + f.getAbsolutePath());
+            }
+        } catch (Exception e) { toastJs("保存失败：" + e.getMessage()); }
+    }
+
     private void toastJs(final String msg) {
         runOnUiThread(new Runnable() {
             public void run() {
@@ -689,6 +724,26 @@ public class MainActivity extends Activity {
         public void downloadAppUpdate(String url, String ver) {
             final String u = url, v = ver;
             runOnUiThread(new Runnable() { public void run() { startAppDownload(u, v); } });
+        }
+
+        @JavascriptInterface
+        public void copyText(String s) {
+            try {
+                ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                cm.setPrimaryClip(ClipData.newPlainText("xbgd", s == null ? "" : s));
+                toastJs("已复制到剪贴板");
+            } catch (Exception e) { toastJs("复制失败"); }
+        }
+
+        @JavascriptInterface
+        public void setTextZoom(final int v) {
+            runOnUiThread(new Runnable() { public void run() { wv.getSettings().setTextZoom(v); } });
+        }
+
+        @JavascriptInterface
+        public void saveImage(final String dataUrl, final String name) {
+            final String d = dataUrl;
+            runOnUiThread(new Runnable() { public void run() { saveShareImage(d, name); } });
         }
 
         @JavascriptInterface
