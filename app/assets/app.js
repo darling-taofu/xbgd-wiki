@@ -1136,31 +1136,73 @@ function applyFont(){
     document.body.classList.toggle('font-s', f==='s');
   }
 }
+function shareLines(o){
+  var L=[];
+  function add(k,v){ if(v) L.push(k+'：'+v); }
+  add('品质',(RAR[o.r]||[''])[0]);
+  add('分组',o.g);
+  add('颜色',o.c);
+  add('变体',o.ft);
+  add('类型',o.t);
+  add('细分',o.sub);
+  add('售价',o.s?o.s+' 碎钱':'');
+  add('成熟',o.m);
+  add('原产',o.o);
+  add('获得',o.ob);
+  add('出没地',o.pl);
+  add('季节',o.sz);
+  add('时间',o.tm);
+  add('天气',o.w);
+  add('职业',o.job);
+  add('星系',o.gx);
+  add('类别',o.cat);
+  add('套组',o.gs);
+  add('材质',o.mat);
+  add('风格',o.sty);
+  add('食材',o.ing);
+  add('难度',o.diff);
+  add('厨具',o.tool);
+  add('星屿',o.isles);
+  var fl=null;
+  for(var i=0;i<DATA.flowers.length;i++){ if(DATA.flowers[i].n===o.n){ fl=DATA.flowers[i]; break; } }
+  if(fl){
+    var steps=[], seen={};
+    (function rec(n){ if(seen[n]) return; seen[n]=1; var r=RMAP[n]; if(!r) return; rec(r.a); rec(r.b); steps.push(r); })(fl.n);
+    if(steps.length){
+      L.push('杂交路径：');
+      steps.forEach(function(st){ L.push('  '+st.a+' + '+st.b+' → '+st.o); });
+    }
+  }
+  return L;
+}
 function shareImage(name){
   var o=byName(name); if(!o) return;
-  var W=760,H=880;
+  var lines=shareLines(o);
+  if(lines.length>18) lines=lines.slice(0,18);
+  var W=760, LH=36, startY=650;
+  var H=Math.max(900, startY + lines.length*LH + 100);
   var c=document.createElement('canvas'); c.width=W; c.height=H;
   var g=c.getContext('2d');
   g.fillStyle='#f6f3ea'; g.fillRect(0,0,W,H);
-  g.fillStyle='#e7f2ea'; g.beginPath(); g.arc(W/2, 320, 215, 0, Math.PI*2); g.fill();
+  g.fillStyle='#e7f2ea'; g.beginPath(); g.arc(W/2, 270, 200, 0, Math.PI*2); g.fill();
   var img=new Image();
-  img.onload=function(){ g.drawImage(img, W/2-170, 150, 340, 340); drawText(); };
+  img.onload=function(){ g.drawImage(img, W/2-155, 115, 310, 310); drawText(); };
   img.onerror=function(){ drawText(); };
   img.src=imgOf(name);
   function drawText(){
     g.textAlign='center';
-    g.fillStyle='#243029'; g.font='bold 44px sans-serif'; g.fillText(o.n, W/2, 590);
+    g.fillStyle='#243029'; g.font='bold 46px sans-serif'; g.fillText(o.n, W/2, 560);
     var tag=[]; if(o.g) tag.push(o.g); if(o.c||o.ft||o.sub) tag.push(o.c||o.ft||o.sub);
-    g.font='26px sans-serif'; g.fillStyle='#7a8a7e'; g.fillText(tag.join(' · '), W/2, 640);
-    if(o.r){ g.font='bold 26px sans-serif'; g.fillStyle='#2f6b4f'; g.fillText((RAR[o.r]||[''])[0], W/2, 690); }
-    g.font='24px sans-serif'; g.fillStyle='#2f6b4f'; g.fillText('星布谷Wiki', W/2, 810);
+    g.font='26px sans-serif'; g.fillStyle='#7a8a7e'; g.fillText(tag.join(' · '), W/2, 608);
+    g.font='24px sans-serif'; g.fillStyle='#4b5a50';
+    for(var i=0;i<lines.length;i++) g.fillText(lines[i], W/2, startY + i*LH);
+    g.font='24px sans-serif'; g.fillStyle='#2f6b4f'; g.fillText('星布谷Wiki', W/2, H-40);
     var data=c.toDataURL('image/jpeg', 0.88);
     if(window.Android && Android.saveImage) Android.saveImage(data, o.n);
-    else {
-      var a=document.createElement('a'); a.href=data; a.download=o.n+'.jpg'; a.click();
-    }
+    else { var a=document.createElement('a'); a.href=data; a.download=o.n+'.jpg'; a.click(); }
   }
 }
+
 window.__onAppUpdate=function(type,ver,url,note){
   if(type==='found'){
     window.__upVer=ver;
