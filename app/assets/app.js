@@ -1,6 +1,6 @@
 var DATA=null;
 var S={tab:'home', type:'flower', group:null, item:null, q:'', mixQ:'', region:'', qual:'', seedcat:'', gx:'', sex:'', subcat:'', place:'', season:'', time:'', weather:'', color:'', style:'', set:''};
-var RAR={1:['普通','q1'],3:['优质','q3'],4:['珍稀','q4'],5:['特等','q5'],6:['典藏','q6']};
+var RAR={1:['普通','q1'],3:['优质','q3'],4:['珍稀','q4'],5:['特等','q5'],6:['典藏','rw']};
 var OWN_OPTS=[{v:'',t:'全部'},{v:'1',t:'已收集'},{v:'0',t:'未收集'}];
 function ownMatch(x){ if(!S.ownf) return true; var o=hasOwn(x); return S.ownf==='1' ? o : !o; }
 var OWN=[], FAV=[], BYK={}, RMAP={};
@@ -448,10 +448,14 @@ function dexView(){
 
   var arr = S.type==='flower' ? DATA.flowers : DATA.crops;
   var qopts=[{v:'',t:'全部'},{v:'1',t:'普通'},{v:'3',t:'优质'},{v:'4',t:'珍稀'},{v:'5',t:'特等'}];
+  if(S.type==='crop') qopts.push({v:'rw',t:'焕彩'});
   h+='<div class="filters">'+fbox('region','地区',regionOpts(S.type==='flower'?REGIONS:['禾夏','塔法']),S.region)+fbox('qual','品质',qopts,S.qual)+fbox('ownf','收集',OWN_OPTS,S.ownf)+'</div>';
   var list=arr.filter(function(x){
     if(S.region && regionsOf(x.o).indexOf(S.region)<0) return false;
-    if(S.qual && String(x.r)!==S.qual) return false;
+    if(S.qual){
+      if(S.qual==='rw'){ if(x.ft!=='焕彩果王') return false; }
+      else if(String(x.r)!==S.qual) return false;
+    }
     if(!ownMatch(x)) return false;
     return true;
   });
@@ -1298,6 +1302,10 @@ document.body.classList.toggle('dark', localStorage.getItem('xbgd_dark')==='1');
 applyFont();
 
 var CHANGELOG=[
+ ['3.25','作物新增焕彩品质筛选；典藏改用彩虹特效'],
+ ['3.23','详情页按一次返回就回到筛选后的列表'],
+ ['3.22','返回时清掉收集筛选'],
+ ['3.21','更新记录补上 3.19、3.20'],
  ['3.20','修复更新记录弹窗关不掉'],
  ['3.19','反馈入口、更新记录、随机看看、简洁分享图'],
  ['3.18','分享图加入详细信息和杂交路径'],
