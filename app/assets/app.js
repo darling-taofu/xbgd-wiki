@@ -102,11 +102,11 @@ function toast(m){
   clearTimeout(window.__tt); window.__tt=setTimeout(function(){t.classList.remove('on')},2300);
 }
 
-function snapshot(){return {tab:S.tab,type:S.type,group:S.group,item:S.item,q:S.q,region:S.region,qual:S.qual,seedcat:S.seedcat,gx:S.gx,sex:S.sex,subcat:S.subcat,place:S.place,season:S.season,time:S.time,weather:S.weather,color:S.color,style:S.style,set:S.set,ti:S.ti,tf:S.tf,tm1:S.tm1,tm2:S.tm2,ownf:S.ownf,favcat:S.favcat,tr:S.tr,tmat:S.tmat,mixcat:S.mixcat}}
+function snapshot(){return {tab:S.tab,type:S.type,group:S.group,item:S.item,q:S.q,region:S.region,qual:S.qual,seedcat:S.seedcat,gx:S.gx,sex:S.sex,subcat:S.subcat,place:S.place,season:S.season,time:S.time,weather:S.weather,color:S.color,style:S.style,set:S.set,ti:S.ti,tf:S.tf,tm1:S.tm1,tm2:S.tm2,ownf:S.ownf,favcat:S.favcat,tr:S.tr,tmat:S.tmat,mixcat:S.mixcat,hcq:S.hcq}}
 function apply(p){ S.tab=p.tab; S.type=p.type; S.group=p.group; S.item=p.item; S.q=p.q;
   S.region=p.region||''; S.qual=p.qual||''; S.seedcat=p.seedcat||''; S.gx=p.gx||''; S.sex=p.sex||''; S.subcat=p.subcat||'';
   S.place=p.place||''; S.season=p.season||''; S.time=p.time||''; S.weather=p.weather||''; S.color=p.color||''; S.style=p.style||''; S.set=p.set||'';
-  S.ti=p.ti||''; S.tf=p.tf||''; S.tm1=p.tm1||''; S.tm2=p.tm2||''; S.ownf=p.ownf||''; S.favcat=p.favcat||''; S.tr=p.tr||''; S.tmat=p.tmat||''; S.mixcat=p.mixcat||''; }
+  S.ti=p.ti||''; S.tf=p.tf||''; S.tm1=p.tm1||''; S.tm2=p.tm2||''; S.ownf=p.ownf||''; S.favcat=p.favcat||''; S.tr=p.tr||''; S.tmat=p.tmat||''; S.mixcat=p.mixcat||''; S.hcq=p.hcq||''; }
 function sameState(a,b){ return JSON.stringify(a)===JSON.stringify(b); }
 function push(){
   if(STACK.length===0 && !BASE) BASE=snapshot();
@@ -740,6 +740,37 @@ function mixListHtml(){
   return html;
 }
 
+function dreamKingFor(g){
+  for(var i=0;i<DATA.crops.length;i++){ var c=DATA.crops[i]; if(c.ft==='梦幻果王' && c.g===g) return c.n; }
+  return '';
+}
+function hclistHtml(){
+  var q=(S.hcq||'').trim();
+  var groups={}, order=[];
+  DATA.crops.forEach(function(c){
+    if(c.ft!=='焕彩果王') return;
+    if(q && c.n.indexOf(q)<0) return;
+    if(!groups[c.g]){ groups[c.g]=[]; order.push(c.g); }
+    groups[c.g].push(c.n);
+  });
+  var h='';
+  order.forEach(function(g){
+    h+='<div class="sec-t" style="font-size:13px;margin:10px 0 6px">'+esc(g)+' <small>'+groups[g].length+' 种</small></div><div class="hclist">';
+    groups[g].forEach(function(n){
+      var cond=(window.HCDATA&&window.HCDATA[n])||'';
+      var info=parseHcCond(cond);
+      h+='<details class="hcx"><summary><span class="hcxi">'+imgTag(n,'hcximg')+'</span>'
+        + '<span class="hcx-t"><b>'+esc(n)+'</b><i>'+esc(cond)+'</i></span>'
+        + '<img class="hcxsp" src="img/ic/ic_sparkle.svg"><span class="hcx-ar">▾</span></summary>'
+        + '<div class="hcx-body"><div class="hc-ex-t">示例摆法</div>'
+        + hcExampleHtml(n, info.colors, info.count, g)
+        + '<div class="hcn">示例 · 可自行调整</div></div></details>';
+    });
+    h+='</div>';
+  });
+  if(!h) h='<p class="muted">没找到，换个词试试。</p>';
+  return h;
+}
 function parseHcCond(txt){
   var colors=[], m=txt.match(/(红|黄|绿|青|蓝|紫)色植株/g)||[];
   m.forEach(function(x){ colors.push(x.charAt(0)); });
@@ -751,10 +782,10 @@ function hcFlower(ch){
   for(var j=0;j<DATA.flowers.length;j++){ var g=DATA.flowers[j]; if(g.c && g.c.indexOf(ch+'色')>=0) return g; }
   return null;
 }
-function hcExampleHtml(name,colors,count){
+function hcExampleHtml(name,colors,count,grp){
   var pos=[0,1,2,5,8,7,6,3];
   var cells=['','','','','','','','',''];
-  cells[4]=imgTag(name,'hci');
+  cells[4]=imgTag(dreamKingFor(grp)||name,'hci');
   var n=Math.min(count||0,8);
   for(var i=0;i<n;i++){
     var f=hcFlower(colors[i%colors.length]);
@@ -793,22 +824,9 @@ function mixCropView(){
     groups[c.g].push(c.n);
   });
   h+='<div class="sec-t">各颜色焕彩果王的条件 <small>示例</small></div>';
-  h+='<p class="muted">格子中间是果王，周围是建议种的颜色植株。数量来自攻略整理，位置可以自己调整，<b>只是示例</b>。</p>';
-  order.forEach(function(g){
-    h+='<div class="sec-t" style="font-size:13px;margin:10px 0 6px">'+esc(g)+' <small>'+groups[g].length+' 种</small></div>';
-    groups[g].forEach(function(n){
-      var cond=(window.HCDATA&&window.HCDATA[n])||'';
-      var info=parseHcCond(cond);
-      h+='<div class="hccard">'
-       + '<div class="hcph">'+imgTag(n,'hcimg')+'</div>'
-       + '<div class="hcbody"><div class="hcname">'+esc(n)+'</div>'
-       + '<div class="hcneed">'+esc(cond)+'</div>'
-       + hcExampleHtml(n, info.colors, info.count)
-       + '<div class="hcn">示例 · 可自行调整</div></div>'
-       + '</div>';
-    });
-  });
-  h+='<p class="muted">以上摆法只是示例，游戏里也只会提高概率，不保证出。</p>';
+  h+='<input id="hcq" class="sinput" placeholder="搜焕彩果王，比如 晴蓝、火龙果" value="'+esc(S.hcq||'')+'">';
+  h+='<div id="hclist">'+hclistHtml()+'</div>';
+  h+='<p class="muted">格子中间是普通的梦幻果王，周围是建议种的颜色植株。数量来自攻略整理，位置可以自己调整，<b>只是示例</b>，游戏里只会提高概率，不保证出。</p>';
   return h;
 }
 
@@ -1064,11 +1082,11 @@ document.body.addEventListener('click', function(e){
   var a=el.dataset.act;
   if(a==='tab'){
     push();
-    S.tab=el.dataset.tab; S.item=null; S.group=null; S.q=''; S.region=''; S.qual=''; S.seedcat=''; S.gx=''; S.sex=''; S.subcat=''; S.place=''; S.season=''; S.time=''; S.weather=''; S.color=''; S.style=''; S.set=''; S.ti=''; S.tf=''; S.tm1=''; S.tm2=''; S.batch=false; S.sel=[]; S.ownf=''; S.favcat=''; S.tr=''; S.tmat=''; S.gsmode=false; S.mixcat='';
+    S.tab=el.dataset.tab; S.item=null; S.group=null; S.q=''; S.region=''; S.qual=''; S.seedcat=''; S.gx=''; S.sex=''; S.subcat=''; S.place=''; S.season=''; S.time=''; S.weather=''; S.color=''; S.style=''; S.set=''; S.ti=''; S.tf=''; S.tm1=''; S.tm2=''; S.batch=false; S.sel=[]; S.ownf=''; S.favcat=''; S.tr=''; S.tmat=''; S.gsmode=false; S.mixcat=''; S.hcq='';
     var q=$('q'); if(q) q.value='';
     render();
   } else if(a==='type'){
-    push(); S.type=el.dataset.type; S.group=null; S.item=null; S.region=''; S.qual=''; S.seedcat=''; S.gx=''; S.sex=''; S.subcat=''; S.place=''; S.season=''; S.time=''; S.weather=''; S.color=''; S.style=''; S.set=''; S.ti=''; S.tf=''; S.tm1=''; S.tm2=''; S.batch=false; S.sel=[]; S.ownf=''; S.favcat=''; S.tr=''; S.tmat=''; S.gsmode=false; S.mixcat=''; render();
+    push(); S.type=el.dataset.type; S.group=null; S.item=null; S.region=''; S.qual=''; S.seedcat=''; S.gx=''; S.sex=''; S.subcat=''; S.place=''; S.season=''; S.time=''; S.weather=''; S.color=''; S.style=''; S.set=''; S.ti=''; S.tf=''; S.tm1=''; S.tm2=''; S.batch=false; S.sel=[]; S.ownf=''; S.favcat=''; S.tr=''; S.tmat=''; S.gsmode=false; S.mixcat=''; S.hcq=''; render();
   } else if(a==='fset'){
     S[el.dataset.key]=el.dataset.val; render();
   } else if(a==='group'){
@@ -1222,6 +1240,9 @@ document.body.addEventListener('input', function(e){
   } else if(e.target && e.target.id==='tool-mat'){
     S.tmat=e.target.value;
     var r5=$('tool-mat-res'); if(r5) r5.innerHTML=toolMat(e.target.value);
+  } else if(e.target && e.target.id==='hcq'){
+    S.hcq=e.target.value;
+    var hcl=$('hclist'); if(hcl) hcl.innerHTML=hclistHtml();
   }
 });
 
@@ -1382,6 +1403,7 @@ document.body.classList.toggle('dark', localStorage.getItem('xbgd_dark')==='1');
 applyFont();
 
 var CHANGELOG=[
+ ['3.28','焕彩果王卡片可展开、彩虹特效、支持搜索；示例中间改成普通梦幻果王'],
  ['3.27','焕彩果王改成图文示例；补上天气影响的说明'],
  ['3.26','杂交页新增花/作物切换；作物变异、丰硕、果王、焕彩果王的种植方法与条件'],
  ['3.25','作物新增焕彩品质筛选；典藏改用彩虹特效'],
