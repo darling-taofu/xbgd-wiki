@@ -115,6 +115,15 @@ function push(){
 }
 function goBack(){
   if(S.batch){ S.batch=false; S.sel=[]; render(); return; }
+  if(S.tab==='dex' && S.item){
+    if(STACK.length){
+      var p0=STACK.pop();
+      apply(p0); render();
+      if(STACK.length===0 && BASE && sameState(p0,BASE)) BASE=null;
+      return;
+    }
+    S.item=null; render(); return;
+  }
   if(S.tab==='fav' && S.favcat){ S.favcat=''; render(); return; }
   if(S.tab==='fav' && S.qual){ S.qual=''; render(); return; }
   if(S.tab==='fav' && S.ownf){ S.ownf=''; render(); return; }
