@@ -1382,9 +1382,9 @@ window.__onAppUpdate=function(type,ver,url,note){
     var m=$('upmodal'); if(m) m.classList.remove('on');
     if(window.Android && Android.appPrompted) Android.appPrompted(window.__upVer||'');
     if(window.Android && Android.downloadAppUpdate){
-      var dm=$('dlmodal'); if(dm) dm.classList.add('on');
-      var db=$('dlbar'); if(db) db.style.width='0%';
-      var dt=$('dltext'); if(dt) dt.textContent='准备中…';
+      var fl=$('dlfloat'); if(fl) fl.classList.add('on');
+      var fb=$('dlfbar'); if(fb) fb.style.width='0%';
+      var ft=$('dlftext'); if(ft) ft.textContent='准备下载…';
       Android.downloadAppUpdate(JSON.stringify(window.__upUrls||[window.__upUrl||'']), window.__upVer||'');
     } else toast('手机上才能更新');
   });
@@ -1396,13 +1396,13 @@ function fmtSize(b){
   return Math.round(b/1024)+'KB';
 }
 window.__onAppDownloadProgress=function(pct,got,total){
-  var m=$('dlmodal'); if(m) m.classList.add('on');
-  var bar=$('dlbar'); if(bar) bar.style.width=(pct||0)+'%';
-  var t=$('dltext');
-  if(t) t.textContent=(pct||0)+'%'+(total>0?(' · '+fmtSize(got)+' / '+fmtSize(total)):'');
+  var m=$('dlfloat'); if(m) m.classList.add('on');
+  var bar=$('dlfbar'); if(bar) bar.style.width=(pct||0)+'%';
+  var t=$('dlftext');
+  if(t) t.textContent='下载新版本 '+(pct||0)+'%'+(total>0?(' · '+fmtSize(got)+' / '+fmtSize(total)):'');
 };
 window.__onAppDownloadDone=function(ok,msg){
-  var m=$('dlmodal'); if(m) m.classList.remove('on');
+  var m=$('dlfloat'); if(m) m.classList.remove('on');
   if(msg) toast(msg);
 };
 (function(){
@@ -1417,6 +1417,7 @@ document.body.classList.toggle('dark', localStorage.getItem('xbgd_dark')==='1');
 applyFont();
 
 var CHANGELOG=[
+ ['3.31','花的摆法去掉方框；软件更新改成后台下载，继续用 App，底部显示进度'],
  ['3.30','作物种植方法移到种植页（分花/作物）；杂交页只保留焕彩果王条件与示例'],
  ['3.29','修复焕彩卡片展开时被拉伸；首页、图鉴、详情、收藏、种植、更新加装饰并收紧留白'],
  ['3.28','焕彩果王卡片可展开、彩虹特效、支持搜索；示例中间改成普通梦幻果王'],
@@ -1476,4 +1477,12 @@ function showChangelog(){
   });
   var cc=$('clclose');
   if(cc) cc.addEventListener('click', function(){ var m=$('clmodal'); if(m) m.classList.remove('on'); });
+})();
+
+(function(){
+  var dc=$('dlfcancel');
+  if(dc) dc.addEventListener('click', function(){
+    if(window.Android && Android.cancelAppDownload) Android.cancelAppDownload();
+    else { var m=$('dlfloat'); if(m) m.classList.remove('on'); }
+  });
 })();
