@@ -122,6 +122,8 @@ function goBack(){
   if(S.tab==='dex' && S.subcat){ S.subcat=''; render(); return; }
   if((S.tab==='dex'||S.tab==='mix') && S.region){ S.region=''; render(); return; }
   if((S.tab==='dex'||S.tab==='mix') && S.qual){ S.qual=''; render(); return; }
+  if(S.tab==='dex' && S.ownf){ S.ownf=''; render(); return; }
+  if(S.tab==='dex' && S.gsmode){ S.gsmode=false; render(); return; }
   if(S.tab==='dex' && S.seedcat){ S.seedcat=''; render(); return; }
   if(S.tab==='dex' && S.gx){ S.gx=''; render(); return; }
   if(S.tab==='dex' && S.sex){ S.sex=''; render(); return; }
