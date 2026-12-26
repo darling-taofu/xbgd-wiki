@@ -396,3 +396,13 @@ body.font-l{zoom:1.08}
 .clrow{display:flex;gap:8px;font-size:12.5px;padding:6px 0;border-bottom:1px dashed var(--line)}
 .clrow b{color:var(--brand);flex:none;width:44px}
 .clrow span{flex:1;color:#5a665c;line-height:1.5}
+
+/* 作物种植方法格子 */
+.pc.M{background:#e6f2ea;color:#2f6b4f}
+.pc.F{background:#fcebdd;color:#b56a2e}
+.pc.Q{background:#e9e4f8;color:#5b4a9a}
+.pc.G{background:#fff2cc;color:#8a6d10}
+.pc.X{background:#eef0ef;color:#5a665c}
+.hcrow{display:flex;gap:8px;padding:5px 0;border-bottom:1px dashed var(--line);font-size:12.5px}
+.hcrow b{flex:none;color:var(--brand);min-width:118px}
+.hcrow span{flex:1;color:#5a665c}

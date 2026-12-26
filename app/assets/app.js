@@ -102,11 +102,11 @@ function toast(m){
   clearTimeout(window.__tt); window.__tt=setTimeout(function(){t.classList.remove('on')},2300);
 }
 
-function snapshot(){return {tab:S.tab,type:S.type,group:S.group,item:S.item,q:S.q,region:S.region,qual:S.qual,seedcat:S.seedcat,gx:S.gx,sex:S.sex,subcat:S.subcat,place:S.place,season:S.season,time:S.time,weather:S.weather,color:S.color,style:S.style,set:S.set,ti:S.ti,tf:S.tf,tm1:S.tm1,tm2:S.tm2,ownf:S.ownf,favcat:S.favcat,tr:S.tr,tmat:S.tmat}}
+function snapshot(){return {tab:S.tab,type:S.type,group:S.group,item:S.item,q:S.q,region:S.region,qual:S.qual,seedcat:S.seedcat,gx:S.gx,sex:S.sex,subcat:S.subcat,place:S.place,season:S.season,time:S.time,weather:S.weather,color:S.color,style:S.style,set:S.set,ti:S.ti,tf:S.tf,tm1:S.tm1,tm2:S.tm2,ownf:S.ownf,favcat:S.favcat,tr:S.tr,tmat:S.tmat,mixcat:S.mixcat}}
 function apply(p){ S.tab=p.tab; S.type=p.type; S.group=p.group; S.item=p.item; S.q=p.q;
   S.region=p.region||''; S.qual=p.qual||''; S.seedcat=p.seedcat||''; S.gx=p.gx||''; S.sex=p.sex||''; S.subcat=p.subcat||'';
   S.place=p.place||''; S.season=p.season||''; S.time=p.time||''; S.weather=p.weather||''; S.color=p.color||''; S.style=p.style||''; S.set=p.set||'';
-  S.ti=p.ti||''; S.tf=p.tf||''; S.tm1=p.tm1||''; S.tm2=p.tm2||''; S.ownf=p.ownf||''; S.favcat=p.favcat||''; S.tr=p.tr||''; S.tmat=p.tmat||''; }
+  S.ti=p.ti||''; S.tf=p.tf||''; S.tm1=p.tm1||''; S.tm2=p.tm2||''; S.ownf=p.ownf||''; S.favcat=p.favcat||''; S.tr=p.tr||''; S.tmat=p.tmat||''; S.mixcat=p.mixcat||''; }
 function sameState(a,b){ return JSON.stringify(a)===JSON.stringify(b); }
 function push(){
   if(STACK.length===0 && !BASE) BASE=snapshot();
@@ -685,7 +685,12 @@ function detailView(name){
 
 function mixView(){
   var qopts=[{v:'',t:'全部'},{v:'1',t:'普通'},{v:'3',t:'优质'},{v:'4',t:'珍稀'},{v:'5',t:'特等'}];
-  return '<div class="sec-t">杂交配方 <small>'+DATA.recipes.length+' 条</small></div>'
+  var top='<div class="chips">'
+   + '<button class="chip'+(S.mixcat!=='crop'?' on':'')+'" data-act="mixcat" data-v="">花</button>'
+   + '<button class="chip'+(S.mixcat==='crop'?' on':'')+'" data-act="mixcat" data-v="crop">作物</button>'
+   + '</div>';
+  if(S.mixcat==='crop') return top+mixCropView();
+  return top+'<div class="sec-t">杂交配方 <small>'+DATA.recipes.length+' 条</small></div>'
    + '<input id="mixq" class="sinput" placeholder="搜花名，比如 百合、奶黄" value="'+esc(S.mixQ)+'">'
    + '<div class="filters">'+fbox('region','地区',regionOpts(REGIONS),S.region)+fbox('qual','品质',qopts,S.qual)+'</div>'
    + '<div id="mixlist"></div>';
@@ -735,13 +740,56 @@ function mixListHtml(){
   return html;
 }
 
+function mixCropView(){
+  var h='<div class="sec-t">种植能力等级</div>'
+   + '<div class="grade"><div>1 级 解锁 丰硕 / 奇异</div><div>6 级 解锁 梦幻果王</div><div>12 级 解锁 焕彩果王</div></div>';
+  h+='<div class="sec-t">丰硕（同种密植）</div>'
+   + '<div class="rule"><span class="num">1</span><span>目标作物周围 8 格都种同一种作物，每天浇水；成熟时有概率变丰硕，同种越多概率越高。</span></div>'
+   + pgrid(['苗 苗 苗','苗 丰 苗','苗 苗 苗'])
+   + '<p class="muted">苗=同种作物，丰=长成丰硕的那一格。</p>';
+  h+='<div class="sec-t">奇异（混种）</div>'
+   + '<div class="rule"><span class="num">1</span><span>目标作物放在中间，周围种其他种类（至少 3 种，越多越好）；每天浇水，成熟时有概率变奇异。</span></div>'
+   + pgrid(['异 异 异','异 苗 异','异 异 异'])
+   + '<p class="muted">苗=目标作物，异=不同的其他作物。</p>';
+  h+='<div class="sec-t">梦幻果王（2×2 合成）</div>'
+   + '<div class="rule"><span class="num">1</span><span>相邻 2×2 四格：1 株同种丰硕 + 1 株同种奇异 + 2 株同种普通幼苗；普通苗成熟那一刻判定，可能长成占 4 格的果王。</span></div>'
+   + pgrid(['丰 苗','苗 奇'])
+   + '<div class="rule"><span class="num">2</span><span>高概率摆法：整排把丰硕和奇异交替，上下两排种满同种幼苗，一次成熟能触发多次判定。</span></div>'
+   + pgrid(['苗 苗 苗 苗 苗 苗','丰 奇 丰 奇 丰 奇','苗 苗 苗 苗 苗 苗'])
+   + '<div class="rule"><span class="num">3</span><span>没出果王：把成熟的普通苗收掉，只留丰硕和奇异，补新的普通苗继续试。</span></div>'
+   + '<div class="rule"><span class="num">4</span><span>丰硕和奇异别直接摘（摘了就是普通果），要用铲子连根挖；果王田不要用加速肥。</span></div>';
+  h+='<div class="sec-t">焕彩果王（12 级）</div>'
+   + '<div class="rule"><span class="num">1</span><span>种植能力 12 级后，长成梦幻果王时有概率变成焕彩果王；果王田 4 格外围种指定颜色的植株，能提高对应颜色焕彩的概率（不提高出焕彩的总概率）。</span></div>';
+  var groups={}, order=[];
+  DATA.crops.forEach(function(c){
+    if(c.ft!=='焕彩果王') return;
+    if(!groups[c.g]){ groups[c.g]=[]; order.push(c.g); }
+    groups[c.g].push(c.n);
+  });
+  h+='<div class="sec-t">各颜色焕彩果王的条件</div>';
+  order.forEach(function(g){
+    h+='<div class="sec-t" style="font-size:13px;margin:10px 0 6px">'+esc(g)+' <small>'+groups[g].length+' 种</small></div>';
+    groups[g].forEach(function(n){
+      var cond=(window.HCDATA&&window.HCDATA[n])||'';
+      h+='<div class="hcrow"><b>'+esc(n.replace('果王'+g,''))+'果王</b><span>'+esc(cond)+'</span></div>';
+    });
+  });
+  h+='<div class="sec-t">示例</div>'
+   + '<div class="rule"><span class="num">1</span><span>想提高「晴蓝果王火龙果」：在果王田旁边种 2 株蓝色植株（比如蓝月季、蓝百子莲）。</span></div>'
+   + '<div class="rule"><span class="num">2</span><span>想提高「紫霓果王火龙果」：旁边种 4 株紫色植株（比如紫罗兰、紫帝王花）。</span></div>'
+   + '<div class="rule"><span class="num">3</span><span>想提高「黄雾果王大蒜」：旁边种 6 株黄色植株。</span></div>'
+   + '<div class="rule"><span class="num">4</span><span>想提高「春翠果王火龙果」：旁边种绿色和青色植株各 2 株。</span></div>';
+  return h;
+}
+
 function pgrid(rows){
+  var PCC={'苗':'M','丰':'F','奇':'Q','果':'G','异':'X'};
   var h='<div class="pgrid">';
   rows.forEach(function(r){
     h+='<div class="prow">';
     r.split(/\s+/).forEach(function(c){
       if(c==='□'||c==='·') h+='<span class="pc E"></span>';
-      else h+='<span class="pc '+c+'">'+esc(c)+'</span>';
+      else h+='<span class="pc '+(PCC[c]||c)+'">'+esc(c)+'</span>';
     });
     h+='</div>';
   });
@@ -986,11 +1034,11 @@ document.body.addEventListener('click', function(e){
   var a=el.dataset.act;
   if(a==='tab'){
     push();
-    S.tab=el.dataset.tab; S.item=null; S.group=null; S.q=''; S.region=''; S.qual=''; S.seedcat=''; S.gx=''; S.sex=''; S.subcat=''; S.place=''; S.season=''; S.time=''; S.weather=''; S.color=''; S.style=''; S.set=''; S.ti=''; S.tf=''; S.tm1=''; S.tm2=''; S.batch=false; S.sel=[]; S.ownf=''; S.favcat=''; S.tr=''; S.tmat=''; S.gsmode=false;
+    S.tab=el.dataset.tab; S.item=null; S.group=null; S.q=''; S.region=''; S.qual=''; S.seedcat=''; S.gx=''; S.sex=''; S.subcat=''; S.place=''; S.season=''; S.time=''; S.weather=''; S.color=''; S.style=''; S.set=''; S.ti=''; S.tf=''; S.tm1=''; S.tm2=''; S.batch=false; S.sel=[]; S.ownf=''; S.favcat=''; S.tr=''; S.tmat=''; S.gsmode=false; S.mixcat='';
     var q=$('q'); if(q) q.value='';
     render();
   } else if(a==='type'){
-    push(); S.type=el.dataset.type; S.group=null; S.item=null; S.region=''; S.qual=''; S.seedcat=''; S.gx=''; S.sex=''; S.subcat=''; S.place=''; S.season=''; S.time=''; S.weather=''; S.color=''; S.style=''; S.set=''; S.ti=''; S.tf=''; S.tm1=''; S.tm2=''; S.batch=false; S.sel=[]; S.ownf=''; S.favcat=''; S.tr=''; S.tmat=''; S.gsmode=false; render();
+    push(); S.type=el.dataset.type; S.group=null; S.item=null; S.region=''; S.qual=''; S.seedcat=''; S.gx=''; S.sex=''; S.subcat=''; S.place=''; S.season=''; S.time=''; S.weather=''; S.color=''; S.style=''; S.set=''; S.ti=''; S.tf=''; S.tm1=''; S.tm2=''; S.batch=false; S.sel=[]; S.ownf=''; S.favcat=''; S.tr=''; S.tmat=''; S.gsmode=false; S.mixcat=''; render();
   } else if(a==='fset'){
     S[el.dataset.key]=el.dataset.val; render();
   } else if(a==='group'){
@@ -1074,6 +1122,8 @@ document.body.addEventListener('click', function(e){
     }
   } else if(a==='gsmode'){
     S.gsmode=!S.gsmode; render();
+  } else if(a==='mixcat'){
+    S.mixcat=(el.dataset.v==='crop')?'crop':''; render();
   } else if(a==='feedback'){
     openFeedback(el.dataset.k);
   } else if(a==='random'){
@@ -1302,6 +1352,7 @@ document.body.classList.toggle('dark', localStorage.getItem('xbgd_dark')==='1');
 applyFont();
 
 var CHANGELOG=[
+ ['3.26','杂交页新增花/作物切换；作物变异、丰硕、果王、焕彩果王的种植方法与条件'],
  ['3.25','作物新增焕彩品质筛选；典藏改用彩虹特效'],
  ['3.23','详情页按一次返回就回到筛选后的列表'],
  ['3.22','返回时清掉收集筛选'],
