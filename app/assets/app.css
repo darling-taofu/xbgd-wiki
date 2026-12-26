@@ -492,3 +492,7 @@ body.font-l{zoom:1.08}
 .rbody{flex:1;min-width:0}
 .rbody b{display:block;font-size:13.5px}
 .rbody em{display:block;font-style:normal;font-size:12px;color:var(--muted);margin-top:2px}
+
+.pgrid.wide .pc{width:22px;height:22px;border-radius:6px;font-size:10px}
+.pgrid.wide{gap:3px}
+.pgrid.wide .prow{gap:3px}

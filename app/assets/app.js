@@ -839,7 +839,9 @@ function mixCropView(){
 
 function pgrid(rows){
   var PCC={'苗':'M','丰':'F','奇':'Q','果':'G','异':'X','新':'N'};
-  var h='<div class="pgrid">';
+  var maxc=0;
+  rows.forEach(function(r){ var n=r.split(/\s+/).length; if(n>maxc) maxc=n; });
+  var h='<div class="pgrid'+(maxc>6?' wide':'')+'">';
   rows.forEach(function(r){
     h+='<div class="prow">';
     r.split(/\s+/).forEach(function(c){
@@ -852,15 +854,36 @@ function pgrid(rows){
 }
 
 var FLOWER_LAYOUTS=[
- {n:'两株并排（推荐）', grid:['新 新 新 新','新 A B 新','新 新 新 新'], d:'最省事。A、B 相邻；周围一圈都可能长新花。同色自交就放两株同色。'},
- {n:'四角 + 中间（5 株）', grid:['B 新 B','新 A 新','B 新 B'], d:'省亲本。空的 4 个边格都可能长新花。'},
- {n:'3×3 围中间空（8 株）', grid:['A B A','B 新 B','A B A'], d:'省地方。新花长在中间那一格。'},
- {n:'十字围一圈（9 株）', grid:['新 新 新 新 新','新 B B B 新','新 B A B 新','新 B B B 新','新 新 新 新 新'], d:'3×3 全占满，中间没空位，新花只能长在外圈（新）的空地上；外圈要留空、别贴墙。'},
- {n:'两排交错（量产）', grid:['新 新 新 新 新','A B A B A','B A B A B','新 新 新 新 新'], d:'两排交替，上下各留一行空地，新花长在空行里。'},
- {n:'直条交错（6 株起）', grid:['新 新 新 新 新 新','A A B B A A','B B A A B B','新 新 新 新 新 新'], d:'两行、每条 2 株交替，四周留空，新花长在外圈。'},
- {n:'棋盘 9 格', grid:['新 新 新 新 新','新 A B A 新','新 B A B 新','新 A B A 新','新 新 新 新 新'], d:'像棋盘交错种满 3×3；中间没有空位，新花长在外圈。'},
- {n:'同色两排（自交）', grid:['新 新 新 新 新','A A A A A','A A A A A','新 新 新 新 新'], d:'同一个颜色种两排；上下留空行，新花长在那里。'}
+ {n:'两株并排（推荐）', grid:['A B'], d:'A、B 相邻；周围一圈都可能长新花。同色自交就放两株同色。'},
+ {n:'四角 + 中间（5 株）', grid:['B □ B','□ A □','B □ B'], d:'四角 B、中间 A；空着的边格和外面一圈都可能长。'},
+ {n:'3×3 围中间空（8 株）', grid:['A B A','B □ B','A B A'], d:'8 株围住中间空格；中间和外面一圈都可能长。'},
+ {n:'十字围一圈（9 株）', grid:['B B B','B A B','B B B'], d:'3×3 占满，中间没空位，只能长在外圈；外圈要留空、别贴墙。'},
+ {n:'两排交错（量产）', grid:['A B A B A','B A B A B'], d:'两排交替；上下左右的外圈都可能长。'},
+ {n:'直条交错（6 株起）', grid:['A A B B A A','B B A A B B'], d:'两行、每条 2 株交替；四周留空，外圈都可能长。'},
+ {n:'棋盘 9 格', grid:['A B A','B A B','A B A'], d:'棋盘交错种满 3×3；中间没有空位，新花长在外圈。'},
+ {n:'同色两排（自交）', grid:['A A A A A','A A A A A'], d:'同一个颜色种两排；上下左右外圈都可能长。'}
 ];
+function growGrid(base){
+  var g=base.map(function(r){return r.split(/\s+/);});
+  var rows=g.length, cols=g[0].length;
+  var H=rows+2, W=cols+2;
+  var a=[];
+  for(var i=0;i<H;i++){ a.push(new Array(W).fill('□')); }
+  for(var r=0;r<rows;r++) for(var c=0;c<cols;c++){ a[r+1][c+1]=g[r][c]; }
+  var b=a.map(function(r){return r.slice();});
+  for(var r2=0;r2<H;r2++) for(var c2=0;c2<W;c2++){
+    if(a[r2][c2]!=='□') continue;
+    var near=false;
+    for(var dr=-1;dr<=1&&!near;dr++) for(var dc=-1;dc<=1;dc++){
+      if(!dr&&!dc) continue;
+      var rr=r2+dr, cc=c2+dc;
+      if(rr<0||cc<0||rr>=H||cc>=W) continue;
+      if(a[rr][cc]==='A'||a[rr][cc]==='B'){ near=true; break; }
+    }
+    if(near) b[r2][c2]='新';
+  }
+  return b.map(function(r){return r.join(' ');});
+}
 function plantView(){
   var top='<div class="chips">'
    + '<button class="chip'+(S.plantcat!=='crop'?' on':'')+'" data-act="plantcat" data-v="">花</button>'
@@ -873,10 +896,10 @@ function plantView(){
     h+='<div class="rule"><span class="num">'+(i+1)+'</span><span>'+esc(r)+'</span></div>';
   });
   h+='<div class="sec-t"><img class="gem" src="img/ic/ic_sprout.svg">摆法</div>';
-  h+='<p class="muted">新 = 新花可能长在这里（要留空地）；A、B 是同一种花的不同颜色。</p>';
+  h+='<p class="muted">规则：同种花相邻、每天浇水，挑一个空着的地格长新花；上下左右斜着挨着亲本的格子都算（图中标 新）。A、B 是同一种花的不同颜色。</p>';
   FLOWER_LAYOUTS.forEach(function(l,i){
     h+='<div class="rule"><span class="num">'+(i+1)+'</span><div class="rbody"><b>'+esc(l.n)+'</b>'
-      + pgrid(l.grid||[])
+      + pgrid(growGrid(l.grid||[]))
       + '<em>'+esc(l.d)+'</em></div></div>';
   });
   h+='<div class="sec-t"><img class="gem" src="img/ic/ic_sun.svg">品质与采摘</div><div class="grade">';
@@ -1430,6 +1453,7 @@ document.body.classList.toggle('dark', localStorage.getItem('xbgd_dark')==='1');
 applyFont();
 
 var CHANGELOG=[
+ ['3.34','花摆法按相邻规则补全新花生长位置'],
  ['3.33','花摆法补更多布局并标出新花可能生长的位置'],
  ['3.32','修复下载提示条一直显示在每页左下角'],
  ['3.31','花的摆法去掉方框；软件更新改成后台下载，继续用 App，底部显示进度'],
