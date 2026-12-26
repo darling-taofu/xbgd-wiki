@@ -740,6 +740,30 @@ function mixListHtml(){
   return html;
 }
 
+function parseHcCond(txt){
+  var colors=[], m=txt.match(/(红|黄|绿|青|蓝|紫)色植株/g)||[];
+  m.forEach(function(x){ colors.push(x.charAt(0)); });
+  var mm=txt.match(/(\d+)\s*株/);
+  return {colors:colors, count:mm?parseInt(mm[1],10):0};
+}
+function hcFlower(ch){
+  for(var i=0;i<DATA.flowers.length;i++){ var f=DATA.flowers[i]; if(!f.p && f.c && f.c.indexOf(ch+'色')>=0) return f; }
+  for(var j=0;j<DATA.flowers.length;j++){ var g=DATA.flowers[j]; if(g.c && g.c.indexOf(ch+'色')>=0) return g; }
+  return null;
+}
+function hcExampleHtml(name,colors,count){
+  var pos=[0,1,2,5,8,7,6,3];
+  var cells=['','','','','','','','',''];
+  cells[4]=imgTag(name,'hci');
+  var n=Math.min(count||0,8);
+  for(var i=0;i<n;i++){
+    var f=hcFlower(colors[i%colors.length]);
+    if(f) cells[pos[i]]=imgTag(f.n,'hci');
+  }
+  var h='<div class="hcgrid">';
+  cells.forEach(function(c){ h+='<span class="hcc">'+c+'</span>'; });
+  return h+'</div>';
+}
 function mixCropView(){
   var h='<div class="sec-t">种植能力等级</div>'
    + '<div class="grade"><div>1 级 解锁 丰硕 / 奇异</div><div>6 级 解锁 梦幻果王</div><div>12 级 解锁 焕彩果王</div></div>';
@@ -759,26 +783,32 @@ function mixCropView(){
    + '<div class="rule"><span class="num">3</span><span>没出果王：把成熟的普通苗收掉，只留丰硕和奇异，补新的普通苗继续试。</span></div>'
    + '<div class="rule"><span class="num">4</span><span>丰硕和奇异别直接摘（摘了就是普通果），要用铲子连根挖；果王田不要用加速肥。</span></div>';
   h+='<div class="sec-t">焕彩果王（12 级）</div>'
-   + '<div class="rule"><span class="num">1</span><span>种植能力 12 级后，长成梦幻果王时有概率变成焕彩果王；果王田 4 格外围种指定颜色的植株，能提高对应颜色焕彩的概率（不提高出焕彩的总概率）。</span></div>';
+   + '<div class="rule"><span class="num">1</span><span>种植能力 12 级后，长成梦幻果王时有概率变成焕彩果王。</span></div>'
+   + '<div class="rule"><span class="num">2</span><span>果王田外围种对应颜色的植株，会提高出对应颜色焕彩的概率（不保证一定出，也不提高出焕彩的总概率）。</span></div>'
+   + '<div class="rule"><span class="num">3</span><span>关于天气：游戏里写的是「吸收并折射星球的天气与环境」。有说法是晴天偏炽阳、雨天偏翠雨、雪天偏蓝霜、极光偏紫霓、湖边水域偏湖青；也有玩家实测雪天也能出青云，认为天气没影响。目前没有定论，当参考就好。</span></div>';
   var groups={}, order=[];
   DATA.crops.forEach(function(c){
     if(c.ft!=='焕彩果王') return;
     if(!groups[c.g]){ groups[c.g]=[]; order.push(c.g); }
     groups[c.g].push(c.n);
   });
-  h+='<div class="sec-t">各颜色焕彩果王的条件</div>';
+  h+='<div class="sec-t">各颜色焕彩果王的条件 <small>示例</small></div>';
+  h+='<p class="muted">格子中间是果王，周围是建议种的颜色植株。数量来自攻略整理，位置可以自己调整，<b>只是示例</b>。</p>';
   order.forEach(function(g){
     h+='<div class="sec-t" style="font-size:13px;margin:10px 0 6px">'+esc(g)+' <small>'+groups[g].length+' 种</small></div>';
     groups[g].forEach(function(n){
       var cond=(window.HCDATA&&window.HCDATA[n])||'';
-      h+='<div class="hcrow"><b>'+esc(n.replace('果王'+g,''))+'果王</b><span>'+esc(cond)+'</span></div>';
+      var info=parseHcCond(cond);
+      h+='<div class="hccard">'
+       + '<div class="hcph">'+imgTag(n,'hcimg')+'</div>'
+       + '<div class="hcbody"><div class="hcname">'+esc(n)+'</div>'
+       + '<div class="hcneed">'+esc(cond)+'</div>'
+       + hcExampleHtml(n, info.colors, info.count)
+       + '<div class="hcn">示例 · 可自行调整</div></div>'
+       + '</div>';
     });
   });
-  h+='<div class="sec-t">示例</div>'
-   + '<div class="rule"><span class="num">1</span><span>想提高「晴蓝果王火龙果」：在果王田旁边种 2 株蓝色植株（比如蓝月季、蓝百子莲）。</span></div>'
-   + '<div class="rule"><span class="num">2</span><span>想提高「紫霓果王火龙果」：旁边种 4 株紫色植株（比如紫罗兰、紫帝王花）。</span></div>'
-   + '<div class="rule"><span class="num">3</span><span>想提高「黄雾果王大蒜」：旁边种 6 株黄色植株。</span></div>'
-   + '<div class="rule"><span class="num">4</span><span>想提高「春翠果王火龙果」：旁边种绿色和青色植株各 2 株。</span></div>';
+  h+='<p class="muted">以上摆法只是示例，游戏里也只会提高概率，不保证出。</p>';
   return h;
 }
 
@@ -1352,6 +1382,7 @@ document.body.classList.toggle('dark', localStorage.getItem('xbgd_dark')==='1');
 applyFont();
 
 var CHANGELOG=[
+ ['3.27','焕彩果王改成图文示例；补上天气影响的说明'],
  ['3.26','杂交页新增花/作物切换；作物变异、丰硕、果王、焕彩果王的种植方法与条件'],
  ['3.25','作物新增焕彩品质筛选；典藏改用彩虹特效'],
  ['3.23','详情页按一次返回就回到筛选后的列表'],

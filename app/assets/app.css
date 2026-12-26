@@ -406,3 +406,15 @@ body.font-l{zoom:1.08}
 .hcrow{display:flex;gap:8px;padding:5px 0;border-bottom:1px dashed var(--line);font-size:12.5px}
 .hcrow b{flex:none;color:var(--brand);min-width:118px}
 .hcrow span{flex:1;color:#5a665c}
+
+/* 焕彩果王图文卡片 */
+.hccard{display:flex;gap:10px;background:var(--card);border-radius:14px;padding:10px;margin:8px 0;box-shadow:var(--shadow)}
+.hcph{flex:none}
+.hcimg{width:64px;height:64px;object-fit:contain;display:block}
+.hcbody{flex:1;min-width:0}
+.hcname{font-size:12.5px;font-weight:700}
+.hcneed{font-size:11.5px;color:var(--muted);margin:2px 0 4px}
+.hcgrid{display:grid;grid-template-columns:repeat(3,26px);gap:3px}
+.hcc{width:26px;height:26px;border-radius:6px;background:var(--soft);display:flex;align-items:center;justify-content:center}
+.hci{width:20px;height:20px;object-fit:contain}
+.hcn{font-size:10px;color:var(--muted);margin-top:3px}
