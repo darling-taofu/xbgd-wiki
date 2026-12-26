@@ -102,11 +102,11 @@ function toast(m){
   clearTimeout(window.__tt); window.__tt=setTimeout(function(){t.classList.remove('on')},2300);
 }
 
-function snapshot(){return {tab:S.tab,type:S.type,group:S.group,item:S.item,q:S.q,region:S.region,qual:S.qual,seedcat:S.seedcat,gx:S.gx,sex:S.sex,subcat:S.subcat,place:S.place,season:S.season,time:S.time,weather:S.weather,color:S.color,style:S.style,set:S.set,ti:S.ti,tf:S.tf,tm1:S.tm1,tm2:S.tm2,ownf:S.ownf,favcat:S.favcat,tr:S.tr,tmat:S.tmat,mixcat:S.mixcat,hcq:S.hcq}}
+function snapshot(){return {tab:S.tab,type:S.type,group:S.group,item:S.item,q:S.q,region:S.region,qual:S.qual,seedcat:S.seedcat,gx:S.gx,sex:S.sex,subcat:S.subcat,place:S.place,season:S.season,time:S.time,weather:S.weather,color:S.color,style:S.style,set:S.set,ti:S.ti,tf:S.tf,tm1:S.tm1,tm2:S.tm2,ownf:S.ownf,favcat:S.favcat,tr:S.tr,tmat:S.tmat,mixcat:S.mixcat,hcq:S.hcq,plantcat:S.plantcat}}
 function apply(p){ S.tab=p.tab; S.type=p.type; S.group=p.group; S.item=p.item; S.q=p.q;
   S.region=p.region||''; S.qual=p.qual||''; S.seedcat=p.seedcat||''; S.gx=p.gx||''; S.sex=p.sex||''; S.subcat=p.subcat||'';
   S.place=p.place||''; S.season=p.season||''; S.time=p.time||''; S.weather=p.weather||''; S.color=p.color||''; S.style=p.style||''; S.set=p.set||'';
-  S.ti=p.ti||''; S.tf=p.tf||''; S.tm1=p.tm1||''; S.tm2=p.tm2||''; S.ownf=p.ownf||''; S.favcat=p.favcat||''; S.tr=p.tr||''; S.tmat=p.tmat||''; S.mixcat=p.mixcat||''; S.hcq=p.hcq||''; }
+  S.ti=p.ti||''; S.tf=p.tf||''; S.tm1=p.tm1||''; S.tm2=p.tm2||''; S.ownf=p.ownf||''; S.favcat=p.favcat||''; S.tr=p.tr||''; S.tmat=p.tmat||''; S.mixcat=p.mixcat||''; S.hcq=p.hcq||''; S.plantcat=p.plantcat||''; }
 function sameState(a,b){ return JSON.stringify(a)===JSON.stringify(b); }
 function push(){
   if(STACK.length===0 && !BASE) BASE=snapshot();
@@ -795,7 +795,7 @@ function hcExampleHtml(name,colors,count,grp){
   cells.forEach(function(c){ h+='<span class="hcc">'+c+'</span>'; });
   return h+'</div>';
 }
-function mixCropView(){
+function plantCropView(){
   var h='<div class="sec-t">种植能力等级</div>'
    + '<div class="grade"><div>1 级 解锁 丰硕 / 奇异</div><div>6 级 解锁 梦幻果王</div><div>12 级 解锁 焕彩果王</div></div>';
   h+='<div class="sec-t">丰硕（同种密植）</div>'
@@ -811,9 +811,16 @@ function mixCropView(){
    + pgrid(['丰 苗','苗 奇'])
    + '<div class="rule"><span class="num">2</span><span>高概率摆法：整排把丰硕和奇异交替，上下两排种满同种幼苗，一次成熟能触发多次判定。</span></div>'
    + pgrid(['苗 苗 苗 苗 苗 苗','丰 奇 丰 奇 丰 奇','苗 苗 苗 苗 苗 苗'])
-   + '<div class="rule"><span class="num">3</span><span>没出果王：把成熟的普通苗收掉，只留丰硕和奇异，补新的普通苗继续试。</span></div>'
-   + '<div class="rule"><span class="num">4</span><span>丰硕和奇异别直接摘（摘了就是普通果），要用铲子连根挖；果王田不要用加速肥。</span></div>';
-  h+='<div class="sec-t">焕彩果王（12 级）</div>'
+   + '<div class="rule"><span class="num">3</span><span>没出果王：把成熟的普通苗收掉，只留丰硕和奇异，补新的普通苗继续试。</span></div>';
+  h+='<div class="sec-t">小提醒</div>'
+   + '<div class="rule"><span class="num">1</span><span>每天浇水，缺水会长害虫、掉品质；混着种不同的作物可以减少虫害。</span></div>'
+   + '<div class="rule"><span class="num">2</span><span>丰硕和奇异别直接摘（摘了就是普通果），要用铲子连根挖。</span></div>'
+   + '<div class="rule"><span class="num">3</span><span>果王田不要用加速肥；提品质的肥料可以用。</span></div>';
+  return h;
+}
+
+function mixCropView(){
+  var h='<div class="sec-t">焕彩果王（12 级）</div>'
    + '<div class="rule"><span class="num">1</span><span>种植能力 12 级后，长成梦幻果王时有概率变成焕彩果王。</span></div>'
    + '<div class="rule"><span class="num">2</span><span>果王田外围种对应颜色的植株，会提高出对应颜色焕彩的概率（不保证一定出，也不提高出焕彩的总概率）。</span></div>'
    + '<div class="rule"><span class="num">3</span><span>关于天气：游戏里写的是「吸收并折射星球的天气与环境」。有说法是晴天偏炽阳、雨天偏翠雨、雪天偏蓝霜、极光偏紫霓、湖边水域偏湖青；也有玩家实测雪天也能出青云，认为天气没影响。目前没有定论，当参考就好。</span></div>';
@@ -845,6 +852,11 @@ function pgrid(rows){
 }
 
 function plantView(){
+  var top='<div class="chips">'
+   + '<button class="chip'+(S.plantcat!=='crop'?' on':'')+'" data-act="plantcat" data-v="">花</button>'
+   + '<button class="chip'+(S.plantcat==='crop'?' on':'')+'" data-act="plantcat" data-v="crop">作物</button>'
+   + '</div>';
+  if(S.plantcat==='crop') return top+plantCropView();
   var G=DATA.guide||{};
   var h='<div class="sec-t"><img class="gem" src="img/ic/ic_leaf.svg">杂交条件</div>';
   (G.rules||[]).forEach(function(r,i){
@@ -860,7 +872,7 @@ function plantView(){
   });
   h+='</div>';
   if(G.note) h+='<p class="muted" style="margin-top:10px">'+esc(G.note)+'</p>';
-  return h;
+  return top+h;
 }
 
 function getAuto(){
@@ -1082,11 +1094,11 @@ document.body.addEventListener('click', function(e){
   var a=el.dataset.act;
   if(a==='tab'){
     push();
-    S.tab=el.dataset.tab; S.item=null; S.group=null; S.q=''; S.region=''; S.qual=''; S.seedcat=''; S.gx=''; S.sex=''; S.subcat=''; S.place=''; S.season=''; S.time=''; S.weather=''; S.color=''; S.style=''; S.set=''; S.ti=''; S.tf=''; S.tm1=''; S.tm2=''; S.batch=false; S.sel=[]; S.ownf=''; S.favcat=''; S.tr=''; S.tmat=''; S.gsmode=false; S.mixcat=''; S.hcq='';
+    S.tab=el.dataset.tab; S.item=null; S.group=null; S.q=''; S.region=''; S.qual=''; S.seedcat=''; S.gx=''; S.sex=''; S.subcat=''; S.place=''; S.season=''; S.time=''; S.weather=''; S.color=''; S.style=''; S.set=''; S.ti=''; S.tf=''; S.tm1=''; S.tm2=''; S.batch=false; S.sel=[]; S.ownf=''; S.favcat=''; S.tr=''; S.tmat=''; S.gsmode=false; S.mixcat=''; S.hcq=''; S.plantcat='';
     var q=$('q'); if(q) q.value='';
     render();
   } else if(a==='type'){
-    push(); S.type=el.dataset.type; S.group=null; S.item=null; S.region=''; S.qual=''; S.seedcat=''; S.gx=''; S.sex=''; S.subcat=''; S.place=''; S.season=''; S.time=''; S.weather=''; S.color=''; S.style=''; S.set=''; S.ti=''; S.tf=''; S.tm1=''; S.tm2=''; S.batch=false; S.sel=[]; S.ownf=''; S.favcat=''; S.tr=''; S.tmat=''; S.gsmode=false; S.mixcat=''; S.hcq=''; render();
+    push(); S.type=el.dataset.type; S.group=null; S.item=null; S.region=''; S.qual=''; S.seedcat=''; S.gx=''; S.sex=''; S.subcat=''; S.place=''; S.season=''; S.time=''; S.weather=''; S.color=''; S.style=''; S.set=''; S.ti=''; S.tf=''; S.tm1=''; S.tm2=''; S.batch=false; S.sel=[]; S.ownf=''; S.favcat=''; S.tr=''; S.tmat=''; S.gsmode=false; S.mixcat=''; S.hcq=''; S.plantcat=''; render();
   } else if(a==='fset'){
     S[el.dataset.key]=el.dataset.val; render();
   } else if(a==='group'){
@@ -1170,6 +1182,8 @@ document.body.addEventListener('click', function(e){
     }
   } else if(a==='gsmode'){
     S.gsmode=!S.gsmode; render();
+  } else if(a==='plantcat'){
+    S.plantcat=(el.dataset.v==='crop')?'crop':''; render();
   } else if(a==='mixcat'){
     S.mixcat=(el.dataset.v==='crop')?'crop':''; render();
   } else if(a==='feedback'){
@@ -1403,6 +1417,7 @@ document.body.classList.toggle('dark', localStorage.getItem('xbgd_dark')==='1');
 applyFont();
 
 var CHANGELOG=[
+ ['3.30','作物种植方法移到种植页（分花/作物）；杂交页只保留焕彩果王条件与示例'],
  ['3.29','修复焕彩卡片展开时被拉伸；首页、图鉴、详情、收藏、种植、更新加装饰并收紧留白'],
  ['3.28','焕彩果王卡片可展开、彩虹特效、支持搜索；示例中间改成普通梦幻果王'],
  ['3.27','焕彩果王改成图文示例；补上天气影响的说明'],
