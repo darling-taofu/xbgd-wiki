@@ -20,8 +20,10 @@ function hasFav(o){ return !!(o&&o._k) && FAV.indexOf(o._k)>=0; }
 function toggleOwn(o){ if(!o||!o._k) return; var i=OWN.indexOf(o._k); if(i>=0) OWN.splice(i,1); else OWN.push(o._k); lsSave(OWNK,OWN); }
 function toggleFav(o){ if(!o||!o._k) return; var i=FAV.indexOf(o._k); if(i>=0) FAV.splice(i,1); else FAV.push(o._k); lsSave(FAVK,FAV); }
 var STACK=[];
+var SROLL=[];
 var MAXSTACK=5;
 var BASE=null;
+var BSY=0;
 var REGIONS=['禾夏','塔法','禾夏星屿','塔法星屿','沐雪星屿'];
 var REGION_ICON={'禾夏':'img/ic/ic_hexia.svg','塔法':'img/ic/ic_tafa.svg','禾夏星屿':'img/ic/ic_hexia_isle.svg','塔法星屿':'img/ic/ic_tafa_isle.svg','沐雪星屿':'img/ic/ic_snow_isle.svg'};
 var GEMOJI={'冰凌花':'❄️','向日葵':'🌻','大花马齿苋':'🌈','小丽花':'🏵️','帝王花':'👑','月季':'🌹','朱顶红':'🌺','百合':'🌸','百子莲':'🪷','紫罗兰':'💜','美人蕉':'🔥','雏菊':'🌼','风铃草':'🎐','矮牵牛':'🎺'};
@@ -109,17 +111,21 @@ function apply(p){ S.tab=p.tab; S.type=p.type; S.group=p.group; S.item=p.item; S
   S.ti=p.ti||''; S.tf=p.tf||''; S.tm1=p.tm1||''; S.tm2=p.tm2||''; S.ownf=p.ownf||''; S.favcat=p.favcat||''; S.tr=p.tr||''; S.tmat=p.tmat||''; S.mixcat=p.mixcat||''; S.hcq=p.hcq||''; S.plantcat=p.plantcat||''; }
 function sameState(a,b){ return JSON.stringify(a)===JSON.stringify(b); }
 function push(){
-  if(STACK.length===0 && !BASE) BASE=snapshot();
+  if(STACK.length===0 && !BASE){ BASE=snapshot(); BSY=window.scrollY||0; }
   STACK.push(snapshot());
-  if(STACK.length>MAXSTACK) STACK.shift();
+  SROLL.push(window.scrollY||0);
+  if(STACK.length>MAXSTACK){ STACK.shift(); SROLL.shift(); }
 }
 function goBack(){
   if(S.batch){ S.batch=false; S.sel=[]; render(); return; }
   if(S.tab==='dex' && S.item){
     if(STACK.length){
       var p0=STACK.pop();
+      var sy0=SROLL.length?SROLL.pop():0;
       apply(p0); render();
       if(STACK.length===0 && BASE && sameState(p0,BASE)) BASE=null;
+      window.scrollTo(0, sy0);
+      if(window.requestAnimationFrame) requestAnimationFrame(function(){ window.scrollTo(0, sy0); });
       return;
     }
     S.item=null; render(); return;
@@ -145,11 +151,14 @@ function goBack(){
   if(S.tab==='dex' && S.set){ S.set=''; render(); return; }
   if(STACK.length){
     var p=STACK.pop();
+    var sy=SROLL.length?SROLL.pop():0;
     apply(p); render();
     if(STACK.length===0 && BASE && sameState(p,BASE)){ BASE=null; }
+    window.scrollTo(0, sy);
+    if(window.requestAnimationFrame) requestAnimationFrame(function(){ window.scrollTo(0, sy); });
     return;
   }
-  if(BASE){ var b=BASE; BASE=null; apply(b); render(); return; }
+  if(BASE){ var b=BASE; BASE=null; apply(b); render(); window.scrollTo(0, BSY||0); return; }
   if(window.Android && window.Android.finish) window.Android.finish();
 }
 window.__appBack=goBack;
@@ -1453,6 +1462,7 @@ document.body.classList.toggle('dark', localStorage.getItem('xbgd_dark')==='1');
 applyFont();
 
 var CHANGELOG=[
+ ['3.35','返回时回到进入前的位置，不再回到顶部'],
  ['3.34','花摆法按相邻规则补全新花生长位置'],
  ['3.33','花摆法补更多布局并标出新花可能生长的位置'],
  ['3.32','修复下载提示条一直显示在每页左下角'],
